@@ -3,7 +3,7 @@ import java.util.Random;
 
 
 public class LabsModule extends PApplet {
-    final int KNOB_Y_POS = 50;
+    final int KNOB_Y_POS = 64;
     Frame parentFrame;
     Frame selfFrame;
     
@@ -28,7 +28,7 @@ public class LabsModule extends PApplet {
     
     
     public void settings() {
-        this.size(542, 100);
+        this.size(542, 120);
     }
     
     
@@ -54,12 +54,12 @@ public class LabsModule extends PApplet {
         if (t.is_extended_theme) gradientRect(0, 0, this.width, this.height, (int) t.theme[2], t.theme[5], 0, this);
         else this.background(t.theme[2]);
         this.fill(t.theme[0]);
-        this.textFont(fonts[2]);
+        this.textFont(fonts[4]);
         this.text("x", 110, KNOB_Y_POS + 10);
         this.text("x", 180, KNOB_Y_POS + 10);
         this.text("x", 250, KNOB_Y_POS + 10);
         this.text("x", 320, KNOB_Y_POS + 10);
-        this.text("Experimental options! Use at your own risk.", 210, 17);
+        this.text("Experimental options! Use at your own risk.", 280, 24);
         
         for (Knob k : all_knobs) {
             if ((k == k_rt_adsr || k == k_rt_mod) && (player.system_synth || player.vgm_mode)) continue;
@@ -79,17 +79,20 @@ public class LabsModule extends PApplet {
     
     
     void setup_buttons() {
-        k_player_speed = new Knob(110, KNOB_Y_POS, "Playback\nspeed", 0.1, 4.0, 1.0);
-        k_pitchbend = new Knob(180, KNOB_Y_POS, "Pitchbend\noverride", -2.0, 2.0, 0);
-        k_volume = new Knob(40, KNOB_Y_POS, "Master\nvolume", 0.0, 2.0, 1.0);
+        k_player_speed = new Knob(110, KNOB_Y_POS, "Playback\nspeed", 0.0, 4.0, 1.0);
+        k_pitchbend = new Knob(180, KNOB_Y_POS, "Pitchbend\noverride", -1.0, 1.0, 0);
+        k_volume = new Knob(40, KNOB_Y_POS, "Master\nvolume", 0.0, 1.0, 1.0);
         k_rt_adsr = new Knob(250, KNOB_Y_POS, "RT Env\nstrength", 0.0, 2.0, 0.0);
         k_rt_mod = new Knob(320, KNOB_Y_POS, "RT Mod\nstrength", 0.0, 2.0, 0.0);
         
         all_knobs = new Knob[] {k_player_speed, k_pitchbend, k_volume, k_rt_adsr, k_rt_mod};
         
-        b_set = new Button(372, KNOB_Y_POS + 6, "blank", "T.form\n");
+        b_set = new Button(372, KNOB_Y_POS + 6, "blank", "Key\nshift");
+        b_set.show_label = true;
         b_beat = new Button(432, KNOB_Y_POS + 6, "blank", "Beat\nMachine");
+        b_beat.show_label = true;
         b_export = new Button(492, KNOB_Y_POS + 6, "blank", "To WAV\n");
+        b_export.show_label = true;
     }
     
     
@@ -237,7 +240,7 @@ public class LabsModule extends PApplet {
             try {
                 for (int i = 0; i < 16; i++) 
                     player.event_listener.send(new SysexMessage(
-                        new byte[] {(byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)map(k_volume.value, 0.0, 2.0, 0x00, 0x40), (byte)0xf7}, 8)
+                        new byte[] {(byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)map(k_volume.value, 0.0, 1.0, 0x00, 0x40), (byte)0xf7}, 8)
                     , 0);
             }
             catch (InvalidMidiDataException imde) {

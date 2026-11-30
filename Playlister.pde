@@ -2,6 +2,7 @@ import java.util.stream.Stream;
 import java.nio.file.*;
 import java.util.Comparator;
 import java.util.Collections;
+import java.util.stream.Collectors;
 
 
 public class PlaylistModule extends PApplet {
@@ -128,7 +129,7 @@ public class PlaylistModule extends PApplet {
         this.fill(t.theme[2]);
         this.rect(0, 0, this.width, 47);
         if (t.is_extended_theme) this.fill(t.theme[5]);
-        this.rect(0, this.height-57, this.width, 420);
+        this.rect(0, this.height-47, this.width, 420);
         
         buttons_top.redraw(this);
         buttons_bottom.redraw(this);
@@ -179,9 +180,9 @@ public class PlaylistModule extends PApplet {
         Button b5 = new Button("saveM3U", "Save");
         Button b6 = new Button("loadM3U", "Load");
         Button[] bs = new Button[] {b1, b4};
-        buttons_top = new ButtonToolbar(66, 16, 1.8, 0, bs);
+        buttons_top = new ButtonToolbar(66, 12, 1.8, 0, bs);
         bs = new Button[] {b2, b5, b6};
-        buttons_bottom = new ButtonToolbar(42, this.height - 44, 1.6, 0, bs);
+        buttons_bottom = new ButtonToolbar(42, this.height - 40, 1.6, 0, bs);
     }
     
     

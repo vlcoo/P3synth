@@ -288,7 +288,7 @@ class Player {
     Sequence prep_javax_midi(boolean right_now) {
         try {
             int n = mid == null ? 16 : mid.getTracks().length;
-            float vol = win_labs == null ? 0x2f : map(win_labs.k_volume.value, 0.0, 2.0, 0x00, 0x4f);
+            float vol = win_labs == null ? 0x4f : map(win_labs.k_volume.value, 0.0, 1.0, 0x00, 0x4f);
             for (int i = 0; i < n; i++) {
                 // msgs: remove reverb, soften volume
                 if (mid != null) {
@@ -490,7 +490,7 @@ class Player {
     void quit_all() {
         set_playing_state(-1);
         seq.close();
-        alt_syn.close();
+        if (alt_syn != null) alt_syn.close();
     }
     
     
@@ -821,6 +821,7 @@ class Player {
             }
             
             else if (type == 47) {        // End
+                player.set_playing_state(-1);
                 if (win_plist != null && win_plist.active) win_plist.set_current_item(win_plist.current_item + 1);
                 return;
             }

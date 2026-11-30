@@ -5,13 +5,14 @@ import java.util.Map.*;
 import java.awt.*;
 import java.awt.Frame;
 import processing.awt.PSurfaceAWT;
+import java.util.Locale;
 
 final processing.core.PApplet PARENT = this;
-final float VERCODE = 23.36;
+final float VERCODE = 30.00;
 final float OVERALL_VOL = 0.8;
 final float HIRES_MULT = 2;
 
-String process_id = "p3synth2332";
+String process_id = "p3synth-newly";
 Frame frame;
 String osname;
 Player player;
@@ -38,6 +39,10 @@ boolean hi_res = false;
 boolean low_frate = false;
 int frame_height;
 
+static {
+    System.setProperty("sun.java2d.uiScale", "1.00");
+}
+
 
 void settings() {
     if (setup_process_lock()) {
@@ -45,25 +50,23 @@ void settings() {
         return;
     }
     
-    size(724, 460);
+    size(724, 420);
     
     // i think this only works on windows lol
     Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
         @Override
         public void uncaughtException(Thread t, Throwable e) {
-            ui.showException("I'm sorry to announce that something has gone wrong and P3synth seems to have crashed. Please restart the program if frozen. Details:", "An error occured", new Exception(e));
+            ui.showException("Please restart P3synth.", "An error occured", new Exception(e));
         }
     });
 }
 
 
 void setup() {
-    new Sound(PARENT).volume(1);    // fixes crackling? (sometimes??)
-    
     t = new ThemeEngine();
-    surface.setTitle("vlco_o P3synth");
+    surface.setTitle("P3synth");
     frame = ( (PSurfaceAWT.SmoothCanvas)surface.getNative() ).getFrame();
-    frame.setSize(new Dimension(724, 460));
+    // frame.setSize(new Dimension(724, 460));
     frame_height = frame.getSize().height;
     frame.addWindowListener(new java.awt.event.WindowAdapter() {
         public void windowClosing(java.awt.event.WindowEvent windowEvent) {
@@ -252,13 +255,13 @@ void setup_buttons() {
     Button[] buttons_ctrl = {b1, b3, b2};
     media_buttons = new ButtonToolbar(160, 16, 1.3, 0, buttons_ctrl);
     
-    b1 = new Button("info", "Help");
+    b1 = new Button("info", "About");
     //b1.set_key_hint("F1");
     b2 = new Button("conf", "Config");
     b2.set_key_hint("F2");
-    b3 = new Button("update", "Update");
-    Button[] buttons_set = {b2, b1, b3};
-    setting_buttons = new ButtonToolbar(456, 16, 1.3, 0, buttons_set);
+    //b3 = new Button("update", "Update");
+    Button[] buttons_set = {b2, b1};
+    setting_buttons = new ButtonToolbar(464, 16, 1.3, 0, buttons_set);
     
     b_labs = new Button(353, 390, "expand", "Labs");
     b_labs.set_key_hint("F3");
@@ -504,15 +507,11 @@ void mouseReleased() {
             open_config_dialog();
         }
         
-        else if(setting_buttons.collided("Help")) {
-            boolean go = ui.showConfirmDialog(
-                "Thanks for using P3synth (v" + VERCODE + ")!\n"+
-                "Drag and drop a MIDI file in the main window or hold 'ALT' to see available key shortcuts.\n"+
-                "vlcoo.net  |  github.com/vlcoo/p3synth\n" +
-                "\nThe guide is available online. Open?",
-                "Help"
+        else if(setting_buttons.collided("About")) {
+            ui.showInfoDialog(
+                String.format(Locale.US, "P3synth v%.02f", VERCODE),
+                "About"
             );
-            if (go) open_web_url("https://github.com/vlcoo/P3synth/wiki");
         }
         
         else if(player.disp.collided_metamsg_rect() && player != null) {

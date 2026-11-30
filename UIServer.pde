@@ -533,7 +533,7 @@ class PlayerDisplay {
             if (win_plist.items.isEmpty()) queue_bottom_str = "Empty";
             else {
                 if (!win_plist.active) queue_bottom_str = "Off";
-                else queue_bottom_str = (win_plist.current_item+1) + " of " + win_plist.items.size();
+                else queue_bottom_str = (win_plist.current_item+1) + " / " + win_plist.items.size();
             }
         }
     }
@@ -649,7 +649,7 @@ class PlayerDisplay {
         // File name label
             fill(t.theme[0]);
             textFont(fonts[5]);
-            text(label_filename, 362, POS_Y_POSBAR - 18);
+            text(label_filename, 362, POS_Y_POSBAR - 16);
         
         // Messages label
             stroke(t.theme[0]);
@@ -928,7 +928,7 @@ class Button {
     String shortcut = "";
     PImage texture;
     boolean pressed = false;
-    boolean show_label = true;
+    boolean show_label = false;
     PImage texture_up;
     PImage texture_down;
     
