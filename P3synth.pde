@@ -513,7 +513,7 @@ void mouseReleased() {
         
         else if(setting_buttons.collided("About")) {
             ui.showInfoDialog(
-                String.format(Locale.US, "P3synth v%.02f", VERCODE),
+                String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE),
                 "About"
             );
         }
@@ -661,15 +661,24 @@ class PlayerDropper extends DropTarget {
             var list = (List<File>) a;
             if (list.size() == 1) {
                 cursor(WAIT);
-                if (try_play_file(list.get(0))) {
+                File f = list.get(0);
+                if (file_is_extension(f, mid_extensions) && try_play_file(f)) {
                     media_buttons.get_button("Pause").set_pressed(false);
+                }
+                
+                else if (file_is_extension(f, sf_extensions) && try_load_sf(f)) {
+                    
+                }
+                
+                else {
+                    ui.showErrorDialog("Unsupported! Only MIDIs, SF2s and DLSs, please.", "Can't play");
                 }
                 cursor(ARROW);
             }
         } catch (UnsupportedFlavorException e) {
-            throw new RuntimeException(e);
+            ui.showErrorDialog("Not a file!", "Can't play");
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            ui.showErrorDialog("Unreadable!", "Can't play");
         }
         dtde.dropComplete(true);
     }

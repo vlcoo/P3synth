@@ -42,6 +42,12 @@ public class LabsModule extends PApplet {
         this.getSurface().setIcon(logo_icon);
         this.selfFrame = ( (PSurfaceAWT.SmoothCanvas)this.surface.getNative() ).getFrame();
         ((JFrame) this.selfFrame).setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        selfFrame.addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowIconified(java.awt.event.WindowEvent windowEvent) {
+                toggle_labs_win();
+                selfFrame.setState(Frame.NORMAL);
+            }
+        });
         
         this.setup_buttons();
         this.reposition();

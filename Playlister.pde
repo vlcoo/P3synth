@@ -49,12 +49,18 @@ public class PlaylistModule extends PApplet {
     
     public void setup() {
         this.surface.setTitle("Playlist");
-        this.getSurface().setIcon(logo_icon);
+        this.surface.setIcon(logo_icon);
         this.surface.setResizable(true);
         
         this.selfFrame = ( (PSurfaceAWT.SmoothCanvas)this.surface.getNative() ).getFrame();
         //this.selfFrame.setSize(new Dimension(210, 420));
         ((JFrame) this.selfFrame).setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        selfFrame.addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowIconified(java.awt.event.WindowEvent windowEvent) {
+                toggle_playlist_win();
+                selfFrame.setState(Frame.NORMAL);
+            }
+        });
         
         this.setup_buttons();
         

@@ -6,6 +6,16 @@ import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
 
 java.util.List vgm_extensions = Arrays.asList("vgm", "nsf", "spc", "gbs", "nes");
 java.util.List mod_extensions = Arrays.asList("mod");
+java.util.List mid_extensions = Arrays.asList("mid", "midi");
+java.util.List sf_extensions = Arrays.asList("sf2", "dls");
+
+
+boolean file_is_extension(File file, List possible_extensions) {
+    var path = file.getAbsolutePath();
+    var extension = path.toLowerCase().substring(path.lastIndexOf('.') + 1);
+    return possible_extensions.contains(extension);
+}
+
 
 int snap_number(int num, int mult) {
     if (mult == 0) return num;
