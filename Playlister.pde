@@ -11,7 +11,7 @@ public class PlaylistModule extends PApplet {
     PApplet parentPApplet;
     Frame parentFrame;
     Frame selfFrame;
-    DnDPlistListener dnd_playlist;
+    //DnDPlistListener dnd_playlist;
     ButtonToolbar buttons_top;
     ButtonToolbar buttons_bottom;
     
@@ -58,9 +58,10 @@ public class PlaylistModule extends PApplet {
         
         this.setup_buttons();
         
-        SDrop drop = new SDrop(this);
+        /*SDrop drop = new SDrop(this);
         dnd_playlist = new DnDPlistListener(this);
-        drop.addDropListener(dnd_playlist);
+        drop.addDropListener(dnd_playlist);*/
+        this.selfFrame.setDropTarget(new PlaylistDropper(this));
         
         this.selfFrame.addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentResized(java.awt.event.ComponentEvent e) {
@@ -93,8 +94,7 @@ public class PlaylistModule extends PApplet {
             textAlign(CENTER, CENTER);
             
             // too many words? idk
-            if (dnd_playlist.draggedOnto) custom_msg = "OK! (Add to queue)";
-            else custom_msg = (show_key_hints ? "Press\n'a' or 'f' to open" : "Drag and drop") +
+            custom_msg = (show_key_hints ? "Press\n'a' or 'f' to open" : "Drag and drop") +
                 "\na file or folder\nto add...";
             text(custom_msg, this.width/2, this.height/2);
         }
@@ -368,10 +368,13 @@ public class PlaylistModule extends PApplet {
     ArrayList<PlaylistItem> add_folder_to_list(boolean recursive, File folder) {
         ArrayList<PlaylistItem> aux = new ArrayList<>();
         
-        try (Stream<Path> stream = recursive ? Files.walk(folder.toPath(), 2) : Files.list(folder.toPath())) {
+        try (Stream<Path> stream = recursive ? Files.walk(folder.toPath(), 4) : Files.list(folder.toPath())) {
             stream.filter(Files::isRegularFile).forEach( (k) -> {
-                PlaylistItem i = new PlaylistItem(k);
-                if (i.file != null && is_valid_midi(i.file)) aux.add(i);
+                File f = k.toFile();
+                if (is_valid_midi(f)) {
+                    PlaylistItem i = new PlaylistItem(f);
+                    aux.add(i);
+                }
             });
         }
         catch (IOException ioe) {
@@ -401,10 +404,10 @@ public class PlaylistModule extends PApplet {
     }
     
     
-    void add_single_file(File file) {
+    void add_single_file(File file, boolean silently) {
         if (file == null) return;
         if (!is_valid_midi(file)) {
-            ui.showErrorDialog("Invalid MIDI data!", "Can't add");
+            if (!silently) ui.showErrorDialog("Invalid MIDI data!", "Can't add");
             return;
         }
         
@@ -412,9 +415,9 @@ public class PlaylistModule extends PApplet {
     }
     
     
-    void try_add_auto(File file) {
+    void try_add_auto(File file, boolean silently) {
         if (!file.exists()) return;
-        if (file.isFile()) add_single_file(file);
+        if (file.isFile()) add_single_file(file, silently);
         else if (file.isDirectory()) add_folder(
             prefs.getBoolean("recursive folder", false), 
             prefs.getBoolean("replace playlist", true), 
@@ -534,7 +537,7 @@ boolean is_valid_midi(File mid) {
 }
 
 
-class DnDPlistListener extends DropListener {
+/*class DnDPlistListener extends DropListener {
     boolean draggedOnto = false;
     int PADDING = 32;
     PlaylistModule win;
@@ -561,6 +564,36 @@ class DnDPlistListener extends DropListener {
         win.try_add_auto(e.file());
         win.cursor(ARROW);
         if (prev_item_count == 0 && win.items.size() > prev_item_count) win.set_current_item(0);
+    }
+}
+*/
+
+class PlaylistDropper extends DropTarget {
+    PlaylistModule win;
+    
+    public PlaylistDropper(PlaylistModule win) {
+        this.win = win;
+    }
+    
+    @Override
+    public void drop(DropTargetDropEvent dtde) {
+        dtde.acceptDrop(DnDConstants.ACTION_COPY);
+        try {
+            var a = dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+            var list = (List<File>) a;
+            int prev_item_count = win.items.size();
+            win.cursor(WAIT);
+            for (var file : list) {
+                win.try_add_auto(file, true);
+            }
+            win.cursor(ARROW);
+            if (prev_item_count == 0 && win.items.size() > prev_item_count) win.set_current_item(0);
+        } catch (UnsupportedFlavorException e) {
+            throw new RuntimeException(e);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        dtde.dropComplete(true);
     }
 }
 

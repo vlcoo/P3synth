@@ -1,10 +1,12 @@
-import drop.*;
-
 import java.io.*;
 import java.util.Map.*;
+import java.util.List;
 import java.awt.*;
 import java.awt.Frame;
 import processing.awt.PSurfaceAWT;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.dnd.*;
 import java.util.Locale;
 
 final processing.core.PApplet PARENT = this;
@@ -18,8 +20,8 @@ String osname;
 Player player;
 LabsModule win_labs;
 PlaylistModule win_plist;
-DnDMidListener dnd_mid;
-DnDSfListener dnd_sf;
+/*DnDMidListener dnd_mid;
+DnDSfListener dnd_sf;*/
 PImage[] logo_anim;
 PImage[] osc_type_textures;
 PImage midi_program_icon;
@@ -82,11 +84,13 @@ void setup() {
     setup_alt_resources();
     
     player = new Player();
-    SDrop drop = new SDrop(PARENT);
+    frame.setDropTarget(new PlayerDropper());
+    /*SDrop drop = new SDrop(PARENT);
     dnd_mid = new DnDMidListener();
     dnd_sf = new DnDSfListener();
     drop.addDropListener(dnd_mid);
-    drop.addDropListener(dnd_sf);
+    drop.addDropListener(dnd_sf);*/
+    
     
     if (prefs.getBoolean("media keys", false)) {
         try {
@@ -149,9 +153,9 @@ void draw() {
         }
     }
     
-    if (dnd_mid.draggedOnto) player.custom_info_msg = "OK! (Audio file)";
+    /*if (dnd_mid.draggedOnto) player.custom_info_msg = "OK! (Audio file)";
     else if (dnd_sf.draggedOnto) player.custom_info_msg = "OK! (MIDI Soundfont)";
-    else player.custom_info_msg = "";
+    else player.custom_info_msg = "";*/
 }
 
 
@@ -596,6 +600,7 @@ void mouseMoved() {
 
 
 // this doesn't stand for dungeons and dragons
+/*
 class DnDMidListener extends DropListener {
     boolean draggedOnto = false;
     int PADDING = 64;
@@ -642,6 +647,31 @@ class DnDSfListener extends DropListener {
         cursor(WAIT);
         try_load_sf(e.file());
         cursor(ARROW);
+    }
+}
+*/
+
+
+class PlayerDropper extends DropTarget {
+    @Override
+    public void drop(DropTargetDropEvent dtde) {
+        dtde.acceptDrop(DnDConstants.ACTION_COPY);
+        try {
+            var a = dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+            var list = (List<File>) a;
+            if (list.size() == 1) {
+                cursor(WAIT);
+                if (try_play_file(list.get(0))) {
+                    media_buttons.get_button("Pause").set_pressed(false);
+                }
+                cursor(ARROW);
+            }
+        } catch (UnsupportedFlavorException e) {
+            throw new RuntimeException(e);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        dtde.dropComplete(true);
     }
 }
 
