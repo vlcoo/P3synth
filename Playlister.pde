@@ -123,6 +123,15 @@ public class PlaylistModule extends PApplet {
                 if(i != items.size() - 1) this.line(14, y + ITEM_UI_HEIGHT, this.width - 15, y + ITEM_UI_HEIGHT);
                 items.get(i).button_delete.redraw_at_pos(this.width - 40, (int) y + 6, this);
             }
+            
+            float how_many_fit = (this.height-92) / ITEM_UI_HEIGHT;
+            if (how_many_fit < items.size()) {
+                float scrollbar_height = (how_many_fit / items.size() * (this.height-92));
+                float scrollbar_y = constrain(map(scroll_offset, 0.0, items.size() - how_many_fit, 46, this.height-46-scrollbar_height), 46, this.height-46-scrollbar_height);
+                noStroke();
+                this.fill(t.theme[1]);
+                this.rect(this.width - 8, scrollbar_y, 3, scrollbar_height);
+            }
         }
         
         noStroke();
@@ -194,8 +203,8 @@ public class PlaylistModule extends PApplet {
     
     
     public void refresh_positions_after_resize() {
-        buttons_top.set_pos(this.width/2 - 40, 16);
-        buttons_bottom.set_pos(this.width/2 - 60, this.height - 44);
+        buttons_top.set_pos(this.width/2 - 40, 12);
+        buttons_bottom.set_pos(this.width/2 - 60, this.height - 40);
     }
     
     
@@ -214,7 +223,7 @@ public class PlaylistModule extends PApplet {
         int prev_item_count = items.size();
         
         if (key == 'a') {
-            add_single_file(ui.showFileSelection("MIDI files", "mid", "midi"));
+            add_single_file(ui.showFileSelection("MIDI files", "mid", "midi"), false);
         }
         
         else if (key == 'f') {
@@ -334,7 +343,7 @@ public class PlaylistModule extends PApplet {
     boolean collided_plist() {
         return mouseX > 14 && mouseX < this.width - 42 &&
         mouseY > max(46, ITEM_UI_HEIGHT * (1.8 - scroll_offset)) &&
-        mouseY < min(365, ITEM_UI_HEIGHT * (1.8 - scroll_offset + items.size()));
+        mouseY < min(this.height-46, ITEM_UI_HEIGHT * (1.8 - scroll_offset + items.size()));
     }
     
     
@@ -347,9 +356,10 @@ public class PlaylistModule extends PApplet {
     
     void reposition_scroll() {
         if (current_item == -1) return;
+        float how_many_fit = (this.height-150) / ITEM_UI_HEIGHT;
         
-        if (current_item < scroll_offset) scroll_offset_target = current_item - 0.3;
-        else if (current_item > scroll_offset + 9) scroll_offset_target = current_item - 9.3;
+        if (current_item < scroll_offset) scroll_offset_target = current_item - 0.8;
+        else if (current_item > scroll_offset + how_many_fit) scroll_offset_target = current_item - how_many_fit;
     }
     
     
