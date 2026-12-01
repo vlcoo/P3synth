@@ -663,23 +663,32 @@ class PlayerDropper extends DropTarget {
     public void drop(DropTargetDropEvent dtde) {
         dtde.acceptDrop(DnDConstants.ACTION_COPY);
         try {
-            var a = dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
-            var list = (List<File>) a;
+            var list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
             if (list.size() == 1) {
                 cursor(WAIT);
                 File f = list.get(0);
-                if (file_is_extension(f, mid_extensions) && try_play_file(f)) {
-                    media_buttons.get_button("Pause").set_pressed(false);
+                if (f.isDirectory()) {
+                    if (win_plist == null || !win_plist.selfFrame.isVisible()) toggle_playlist_win();
+                    win_plist.try_replace_list_and_play(f);
                 }
-                
-                else if (file_is_extension(f, sf_extensions) && try_load_sf(f)) {
-                    
-                }
-                
                 else {
-                    ui.showErrorDialog("Unsupported! Only MIDIs, SF2s and DLSs, please.", "Can't play");
+                    if (file_is_extension(f, mid_extensions) && try_play_file(f)) {
+                        media_buttons.get_button("Pause").set_pressed(false);
+                    }
+                    
+                    else if (file_is_extension(f, sf_extensions) && try_load_sf(f)) {
+                        
+                    }
+                    
+                    else {
+                        ui.showErrorDialog("Unsupported! Only MIDIs, SF2s and DLSs, please.", "Can't play");
+                    }
                 }
                 cursor(ARROW);
+            }
+            else if (list.size() > 1) {
+                if (win_plist == null || !win_plist.selfFrame.isVisible()) toggle_playlist_win();
+                win_plist.try_replace_list_and_play(list);
             }
         } catch (UnsupportedFlavorException e) {
             ui.showErrorDialog("Not a file!", "Can't play");

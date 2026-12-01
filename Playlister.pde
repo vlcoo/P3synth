@@ -442,6 +442,22 @@ public class PlaylistModule extends PApplet {
     }
     
     
+    void try_replace_list_and_play(List<File> files) {
+        int prev_item_count = items.size();
+        for (var file : files) {
+            add_single_file(file, true);
+        }
+        if (prev_item_count == 0 && items.size() > prev_item_count) set_current_item(0);
+    }
+    
+    
+    void try_replace_list_and_play(File directory) {
+        int prev_item_count = items.size();
+        add_folder(prefs.getBoolean("recursive folder", false), true, directory);
+        if (prev_item_count == 0 && items.size() > prev_item_count) set_current_item(0);
+    }
+    
+    
     void set_shuffle(boolean how) {
         shuffled = how;
         buttons_top.get_button("Shuffle").set_pressed(how);
@@ -597,13 +613,10 @@ class PlaylistDropper extends DropTarget {
         try {
             var a = dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
             var list = (List<File>) a;
-            int prev_item_count = win.items.size();
             win.cursor(WAIT);
-            for (var file : list) {
-                win.try_add_auto(file, true);
-            }
+            if (list.size() == 1) win.try_add_auto(list.get(0), false);
+            else if (list.size() > 1) win.try_replace_list_and_play(list);
             win.cursor(ARROW);
-            if (prev_item_count == 0 && win.items.size() > prev_item_count) win.set_current_item(0);
         } catch (UnsupportedFlavorException e) {
             throw new RuntimeException(e);
         } catch (IOException e) {
