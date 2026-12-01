@@ -187,9 +187,8 @@ ChannelDisplay get_new_display(ChannelDisplayTypes type, int id, ChannelOsc obj)
         // ← Add more cases as needed here...
         default:
             println("P3synth warning: an invalid visualizer was found in user's settings.");
-            prefs.put("viz style v2", "None");
-        case None:
-            return new ChannelDisplayNone(id, obj);
+            prefs.put("viz style v2", "VUWindows");
+            return new ChannelDisplayVUWindows(id, obj);
     }
 }
 

@@ -41,6 +41,7 @@ boolean key_control = false;
 boolean hi_res = false;
 boolean low_frate = false;
 int frame_height;
+boolean expanded = false;
 
 static {
     System.setProperty("sun.java2d.uiScale", "1.00");
@@ -352,6 +353,12 @@ void toggle_playlist_win() {
 }
 
 
+void toggle_expanded() {
+    expanded = !expanded;
+    windowResize(expanded ? 980 : 724, 420);
+}
+
+
 void set_small_height(boolean how) {
     frame.setSize(new Dimension(724, how ? 180 : 460));
     frame_height = frame.getSize().height;
@@ -365,6 +372,10 @@ void keyPressed() {
     
     if (keyCode == CONTROL) {
         key_control = true;
+    }
+    
+    if (keyCode == 120) {        // F9
+        toggle_expanded();
     }
     
     if (key == ' ') {
@@ -417,7 +428,7 @@ void keyPressed() {
         toggle_labs_win();
     }
     
-    else if (keyCode == 115) {
+    else if (keyCode == 115) {        // F4
         cursor(WAIT);
         player.set_seq_synth(!player.system_synth);
         cursor(ARROW);

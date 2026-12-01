@@ -14,7 +14,7 @@ UiBooster ui = new UiBooster(
 );
 
 enum ChannelDisplayTypes {
-    VUWindows, VerticalBars, None
+    VUWindows, VerticalBars
 }
 
 
@@ -136,14 +136,6 @@ abstract class ChannelDisplay {
     }
 }
 
-class ChannelDisplayNone extends ChannelDisplay {
-    ChannelDisplayNone(int id, ChannelOsc parent) {
-        super(id, parent);
-    }
-    
-    void redraw() {}
-}
-
 
 class ChannelDisplayVUWindows extends ChannelDisplay {
     final int METER_VU_LENGTH = 30;
@@ -151,7 +143,7 @@ class ChannelDisplayVUWindows extends ChannelDisplay {
     ChannelDisplayVUWindows(int id, ChannelOsc parent) {
         super(id, parent);
         x = 12 + 180 * (id / 4);
-        y = 64 + 72 * (id % 4);
+        y = 64 + 73 * (id % 4);
         
         button_mute = new Button(x+4, y+37, "cross", "");
         button_mute.w = 22;
@@ -626,11 +618,16 @@ class PlayerDisplay {
         
         // Song pos and length labels
             textAlign(CENTER, CENTER);
-            fill(t.theme[4]);
             textFont(fonts[4]);
             int auxX = x + POS_X_POSBAR + WIDTH_POSBAR/2;
             int auxY = POS_Y_POSBAR + 9;
-            outlinedText(label_timestamp + " / " + label_timelength, auxX, auxY, t.theme[4], t.theme[0] - color(0x40000000));
+            fill(t.theme[4]);
+            text(label_timestamp + " / " + label_timelength, auxX, auxY);
+            clip(x+1 + POS_X_POSBAR, 1 + POS_Y_POSBAR, (WIDTH_POSBAR-1) * meter_midi_pos, HEIGHT_POSBAR-1);
+            fill(t.theme[0]);
+            text(label_timestamp + " / " + label_timelength, auxX, auxY);
+            noClip();
+            //outlinedText(label_timestamp + " / " + label_timelength, auxX, auxY, t.theme[4], t.theme[0] - color(0x40000000));
             if (show_key_hints) {
                 textFont(fonts[0]);
                 text("<-      ->", auxX - 29, auxY + 11);
@@ -670,16 +667,16 @@ class PlayerDisplay {
         // SF2 load DnD section
             fill(t.theme[1] - 0x7f000000);
             stroke(t.theme[0]);
-            rect(width-138, 8, 116, 48, 6);
+            rect(586, 8, 116, 48, 6);
             fill(t.theme[4]);
             textFont(fonts[0]);
             textAlign(CENTER, TOP);
             text(
                 "• Soundfont load •\n" + 
                 (parent.system_synth ? ("Java synth:\n" + player.sf_filename) : "\nOsc synth"),
-                width-80, 16
+                644, 16
             );
-            if (show_key_hints) text("F4 / s", width-80, 52);
+            if (show_key_hints) text("F4 / s", 644, 52);
         
         // Playlist section
             fill(t.theme[1] - 0x7f000000);
@@ -715,7 +712,7 @@ class PlayerDisplay {
     
     
     boolean collided_sfload_rect() {
-        return (mouseX > width-138 && mouseX < width-20) && (mouseY > 8 && mouseY < 56);
+        return (mouseX > 586 && mouseX < 704) && (mouseY > 8 && mouseY < 56);
     }
     
     boolean collided_queue_rect() {
@@ -723,7 +720,7 @@ class PlayerDisplay {
     }
     
     boolean collided_metamsg_rect() {
-        return (mouseX > x + POS_X_MESSAGEBAR && mouseX < width-50) && (mouseY > POS_Y_POSBAR && mouseY < POS_Y_POSBAR + HEIGHT_POSBAR);
+        return (mouseX > x + POS_X_MESSAGEBAR && mouseX < 674) && (mouseY > POS_Y_POSBAR && mouseY < POS_Y_POSBAR + HEIGHT_POSBAR);
     }
 }
 

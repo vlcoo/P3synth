@@ -19,8 +19,15 @@ void setup_config() {
     else frameRate(75);
     t.set_theme(prefs.get("theme", "Fresh Blue"));
     
-    channel_disp_type = ChannelDisplayTypes.valueOf(prefs.get("viz style v2", "VUWindows"));
-    set_small_height(channel_disp_type == ChannelDisplayTypes.None);
+    try {
+        channel_disp_type = ChannelDisplayTypes.valueOf(prefs.get("viz style v2", "VUWindows"));
+    }
+    catch (IllegalArgumentException iae) {
+        println("P3synth warning: an invalid visualizer was found in user's settings.");
+        channel_disp_type = ChannelDisplayTypes.VUWindows;
+        prefs.put("viz style v2", "VUWindows");
+    }
+    set_small_height(false);
     
     String p = prefs.get("loop snap", "Yes (fine)");
     snap_loop_mult = p.equals("No") ? 0 : p.equals("Yes (coarse)") ? 4 : 2;

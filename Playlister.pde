@@ -118,7 +118,6 @@ public class PlaylistModule extends PApplet {
                     int rDown = i == items.size()-1 ? 6 : 0;
                     this.rect(15, y + 0.5, this.width - 29, ITEM_UI_HEIGHT - 0.5, rUp, rUp, rDown, rDown);
                     this.fill(t.theme[0]);
-                    this.stroke(t.theme[0]);
                 }
                 else {
                     this.fill(t.theme[4]);
@@ -126,6 +125,7 @@ public class PlaylistModule extends PApplet {
                 this.textAlign(LEFT, BOTTOM);
                 this.textFont(fonts[1]);
                 text(check_and_shrink_string(items.get(i).filename, (this.width-60)/8), 20, y + 21);
+                this.stroke(t.theme[0]);
                 if(i != items.size() - 1) this.line(14, y + ITEM_UI_HEIGHT, this.width - 15, y + ITEM_UI_HEIGHT);
                 items.get(i).button_delete.redraw_at_pos(this.width - 40, (int) y + 6, this);
             }
@@ -205,6 +205,7 @@ public class PlaylistModule extends PApplet {
         int x = this.parentFrame.getX();
         int y = this.parentFrame.getY();
         this.getSurface().setLocation((x < this.width ? x + parentFrame.getWidth() + 2 : x - this.width - 2), (y));
+        this.selfFrame.setSize(new Dimension(542, 120));
     }
     
     
