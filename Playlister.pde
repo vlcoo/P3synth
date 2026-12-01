@@ -186,9 +186,9 @@ public class PlaylistModule extends PApplet {
     
     
     public void setup_buttons() {
-        Button b1 = new Button("standby", "On/Off");
+        Button b1 = new Button("power", "On/Off");
         b1.set_key_hint("p");
-        Button b2 = new Button("trashcan", "Clear");
+        Button b2 = new Button("delete", "Clear");
         b2.set_key_hint("c");
         Button b4 = new Button("shuffle", "Shuffle");
         b4.set_key_hint("r");
@@ -644,7 +644,9 @@ class PlaylistItem implements Comparator<PlaylistItem> {
         file = f;
         //filename = check_and_shrink_string(f.getName().replaceFirst("[.][^.]+$", ""), 18);
         filename = f.getName().replaceFirst("[.][^.]+$", "");
-        button_delete = new Button("itemDelete", "");
+        button_delete = new Button("minus", "");
+        button_delete.w = 15;
+        button_delete.h = 15;
     }
     
     
@@ -654,7 +656,9 @@ class PlaylistItem implements Comparator<PlaylistItem> {
         file = p.toFile();
         //filename = check_and_shrink_string(p.getFileName().toString().replaceFirst("[.][^.]+$", ""), 18);
         filename = p.getFileName().toString().replaceFirst("[.][^.]+$", "");
-        button_delete = new Button("itemDelete", "");
+        button_delete = new Button("minus", "");
+        button_delete.w = 15;
+        button_delete.h = 15;
     }
     
     @Override

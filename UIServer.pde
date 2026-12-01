@@ -153,7 +153,9 @@ class ChannelDisplayVUWindows extends ChannelDisplay {
         x = 12 + 180 * (id / 4);
         y = 64 + 72 * (id % 4);
         
-        button_mute = new Button(x+4, y+37, "mute", "");
+        button_mute = new Button(x+4, y+37, "cross", "");
+        button_mute.w = 22;
+        button_mute.h = 22;
         if (id < 10) 
             button_mute.set_key_hint(Integer.toString(id == 9 ? 0 : id + 1));
         recalc_quickness_from_settings();
@@ -293,7 +295,9 @@ class ChannelDisplayVerticalBars extends ChannelDisplay {
         x = 11 + 44 * id;
         y = 66;
         
-        button_mute = new Button(x+20, y+5, "mute", "");
+        button_mute = new Button(x+20, y+5, "cross", "");
+        button_mute.w = 22;
+        button_mute.h = 22;
         if (id < 10) 
             button_mute.set_key_hint(Integer.toString(id == 9 ? 0 : id + 1));
         recalc_quickness_from_settings();
@@ -444,15 +448,19 @@ class PlayerDisplay {
         this.x = x;
         this.parent = parent;
         
-        b_metadata = new Button(682, 376, "metadata", "Metadata ");    // next to the player's message bar
+        b_metadata = new Button(682, 376, "database", "Metadata ");    // next to the player's message bar
         b_metadata.set_key_hint("m");
         b_loop = new Button(12, 376, "loop", "Loop");
         b_loop.set_key_hint("l");
         b_loop.set_pressed(true);
-        b_next = new Button(104, 25, "next", "");
+        b_next = new Button(104, 25, "caret-right", "");
+        b_next.w = 15;
+        b_next.h = 15;
         b_next.show_label = false;
         b_next.set_key_hint("PGDN");
-        b_prev = new Button(30, 25, "previous", "");
+        b_prev = new Button(30, 25, "caret-left", "");
+        b_prev.w = 15;
+        b_prev.h = 15;
         b_prev.show_label = false;
         b_prev.set_key_hint("PGUP");
     }
@@ -729,9 +737,9 @@ class VGMPlayerDisplay {
 
 
     VGMPlayerDisplay(VGMPlayer player) {
-        b_prev = new Button(START_X + 273, START_Y + 76, "previous", "");
+        b_prev = new Button(START_X + 273, START_Y + 76, "caret-left", "");
         b_stop = new Button(START_X + 288, START_Y + 68, "stop", "");
-        b_next = new Button(START_X + 318, START_Y + 76, "next", "");
+        b_next = new Button(START_X + 318, START_Y + 76, "caret-right", "");
         parent = player;
     }
     
@@ -919,7 +927,7 @@ class Knob {
 
 
 class Button {
-    int x, y, width, height;
+    int x, y, w = 29, h = 29;
     String icon_filename, label;
     String shortcut = "";
     PImage texture;
@@ -932,7 +940,7 @@ class Button {
     Button(String icon, String label) {
         this.icon_filename = icon;
         this.label = label;
-        load_textures();
+        if (icon != "") load_textures();
         set_pressed(false);
     }
     
@@ -942,7 +950,7 @@ class Button {
         this.y = y;
         this.icon_filename = icon;
         this.label = label;
-        load_textures();
+        if (icon != "") load_textures();
         set_pressed(false);
     }
     
@@ -953,16 +961,12 @@ class Button {
     
     
     void load_textures() {
-        texture_up = loadImage("buttons/" + icon_filename + "Up.png");
-        texture_down = loadImage("buttons/" + icon_filename + "Down.png");
+        texture = loadImage("buttons/" + icon_filename + ".png");
     }
     
     
     void set_pressed(boolean pressed) {
         this.pressed = pressed;
-        texture = pressed ? texture_down : texture_up;
-        this.width = texture.width;
-        this.height = texture.height;
     }
     
     
@@ -972,14 +976,39 @@ class Button {
     
     
     void redraw(PApplet win) {
-        win.image(texture, x, y);
+        win.fill(t.theme[1]);
+        win.stroke(t.theme[0]);
+        win.strokeWeight(1);
+        win.rect(x, y, w, h);
+        if (this.pressed) {
+            win.stroke(t.theme[3]);
+            win.line(x + w - 1, y + h - 1, x + 1, y + h - 1);
+            win.line(x + w - 1, y + h - 1, x + w - 1, y + 1);
+            win.stroke(t.theme[0]);
+        }
+        else {
+            win.line(x + w - 1, y + h - 1, x + 1, y + h - 1);
+            win.line(x + w - 1, y + h - 1, x + w - 1, y + 1);
+            win.stroke(t.theme[4]);
+        }
+        win.line(x + 1, y + 1, x + w - 1, y + 1);
+        win.line(x + 1, y + 1, x + 1, y + h - 1);
+        
+        if (texture != null) {
+            win.push();
+            win.imageMode(CENTER);
+            win.tint(255, pressed ? 255 : 165);
+            win.image(texture, x + (w/2) + (pressed ? 2 : 1), y + (h/2) + (pressed ? 2 : 1));
+            win.pop();
+        }
+        
         win.fill(t.theme[0]);
         win.textAlign(CENTER, BOTTOM);
         win.textFont(fonts[0], 12);
-        if (show_label) win.text(label, x + this.width / 2, y - 2);
+        if (show_label) win.text(label, x + this.w / 2, y - 2);
         if (show_key_hints) {
             win.fill(t.theme[4]);
-            win.text(shortcut, x + this.width / 2 + 1, y + this.height + 4);
+            win.text(shortcut, x + this.w / 2 + 1, y + this.h + 4);
         }
     }
     
@@ -1001,7 +1030,7 @@ class Button {
     }
     
     boolean collided(PApplet win) {
-        return (win.mouseX > this.x && win.mouseX < this.width + this.x) && (win.mouseY > this.y && win.mouseY < this.height + this.y);
+        return (win.mouseX > this.x && win.mouseX < this.w + this.x) && (win.mouseY > this.y && win.mouseY < this.h + this.y);
     }
 }
 
@@ -1021,8 +1050,8 @@ class ButtonToolbar {
         for (Button b : buttons) {
             if (b == null) continue;
             this.buttons.put(b.label, b);
-            b.x = int(i * (b.width * this.x_sep) + x);
-            b.y = int(i * (b.height * this.y_sep) + y);
+            b.x = int(i * (b.w * this.x_sep) + x);
+            b.y = int(i * (b.h * this.y_sep) + y);
             i++;
         }
     }
@@ -1046,8 +1075,8 @@ class ButtonToolbar {
         this.y = y;
         int i = 0;
         for (Button b : buttons.values()) {
-            b.x = int(i * (b.width * this.x_sep) + x);
-            b.y = int(i * (b.height * this.y_sep) + y);
+            b.x = int(i * (b.w * this.x_sep) + x);
+            b.y = int(i * (b.h * this.y_sep) + y);
             i++;
         }
     }

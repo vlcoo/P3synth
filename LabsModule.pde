@@ -93,12 +93,18 @@ public class LabsModule extends PApplet {
         
         all_knobs = new Knob[] {k_player_speed, k_pitchbend, k_volume, k_rt_adsr, k_rt_mod};
         
-        b_set = new Button(372, KNOB_Y_POS + 6, "blank", "Key\nshift");
+        b_set = new Button(372, KNOB_Y_POS + 6, "", "Key\nshift");
         b_set.show_label = true;
-        b_beat = new Button(432, KNOB_Y_POS + 6, "blank", "Beat\nMachine");
+        b_set.w = 22;
+        b_set.h = 22;
+        b_beat = new Button(432, KNOB_Y_POS + 6, "", "Beat\nMachine");
         b_beat.show_label = true;
-        b_export = new Button(492, KNOB_Y_POS + 6, "blank", "To WAV\n");
+        b_beat.w = 22;
+        b_beat.h = 22;
+        b_export = new Button(492, KNOB_Y_POS + 6, "", "To WAV\n");
         b_export.show_label = true;
+        b_export.w = 22;
+        b_export.h = 22;
     }
     
     

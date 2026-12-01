@@ -251,24 +251,26 @@ void setup_fonts() {
 
 
 void setup_buttons() {
-    Button b1 = new Button(12, 376, "reload", "Replay");
+    Button b1 = new Button(12, 376, "previous", "Replay");
     b1.set_key_hint("Home");
     Button b2 = new Button("stop", "Stop");
     b2.set_key_hint("End");
     Button b3 = new Button("pause", "Pause");
     b3.set_key_hint("Space");
     Button[] buttons_ctrl = {b1, b3, b2};
-    media_buttons = new ButtonToolbar(160, 16, 1.3, 0, buttons_ctrl);
+    media_buttons = new ButtonToolbar(160, 16, 1.4, 0, buttons_ctrl);
     
-    b1 = new Button("info", "About");
+    b1 = new Button("question", "About");
     //b1.set_key_hint("F1");
-    b2 = new Button("conf", "Config");
+    b2 = new Button("settings", "Config");
     b2.set_key_hint("F2");
     //b3 = new Button("update", "Update");
     Button[] buttons_set = {b2, b1};
-    setting_buttons = new ButtonToolbar(464, 16, 1.3, 0, buttons_set);
+    setting_buttons = new ButtonToolbar(464, 16, 1.4, 0, buttons_set);
     
-    b_labs = new Button(353, 390, "expand", "Labs");
+    b_labs = new Button(353, 390, "caret-down", "Labs");
+    b_labs.w = 15;
+    b_labs.h = 15;
     b_labs.set_key_hint("F3");
 }
 
