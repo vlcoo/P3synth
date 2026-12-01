@@ -219,6 +219,21 @@ class Player {
         vgm_mode = false;
         mod_mode = false;
         metadata_map.put("Song tempo", Integer.toString(floor(seq.getTempoInBPM())) + " BPM");
+        
+        for (Track track : mid.getTracks()) {
+            for (int i = 0; i < track.size(); i++) {
+                MidiEvent e = track.get(i);
+                MidiMessage msg = e.getMessage();
+                if (!(msg instanceof MetaMessage)) continue;
+                MetaMessage meta = (MetaMessage)msg;
+                
+                int type = meta.getType();
+                if ((type == 6 || type == 7)) {
+                    marker_timestamps.add(e.getTick());
+                }
+            }
+        }
+        
         return "";
     }
     
@@ -506,6 +521,7 @@ class Player {
         mid_scale = 0;
         curr_filename = DEFAULT_STOPPED_MSG;
         epoch_at_begin = 0;
+        marker_timestamps.clear();
         
         reset_looppoints();
     }
@@ -515,7 +531,7 @@ class Player {
         last_text_message = DEFAULT_EMPTY_MSGS;
         history_text_messages = "";
         if (dialog_meta_msgs != null) dialog_meta_msgs.setLargeMessage("");
-        marker_timestamps.clear();
+        // marker_timestamps.clear();
     }
     
     
@@ -593,7 +609,7 @@ class Player {
         
         HashMap<String, Object> info = new HashMap<String, Object>();
         info.put("interpolation", "linear");
-        info.put("max polyphony", "128");
+        info.put("max polyphony", 128);
         
         AudioInputStream stream = null;
         try {
@@ -605,7 +621,7 @@ class Player {
             w_seq.open();
             w_syn.loadAllInstruments(current_soundfont);
             final double total = w_send(mid, w_syn.getReceiver());
-            long l = mid.getMicrosecondLength();
+            long l = mid.getMicrosecondLength() + 2000000L;
             long fr = (long)(l * f.getFrameRate() / 1000000);
             stream = new AudioInputStream(stream, f, fr);
             AudioSystem.write(stream, AudioFileFormat.Type.WAVE, ui.showDirectorySelection().toPath().resolve(disp.label_filename + ".wav").toFile());
@@ -797,9 +813,9 @@ class Player {
             
             else if (type == 1 || type == 5 || type == 6 || type == 7) {        // Lyrics or text
                 String text = bytes_to_text(data);
-                if (type == 6 || type == 7) {
+                if ((type == 6 || type == 7)) {
                     text = "• " + text + " •";
-                    marker_timestamps.add(seq.getTickPosition());
+                    //marker_timestamps.add(seq.getTickPosition());
                 }
                 if (!text.equals("")) {
                     last_text_message = text;

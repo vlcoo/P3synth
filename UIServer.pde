@@ -566,20 +566,16 @@ class PlayerDisplay {
             
             int handle_no = collided_loopset_bar();
             is_dragging_loopbar = handle_no != 0 && mousePressed;
-            try {
-                int snap = snap_loop_mult * (player.is_song_long() ? 2 : 1);
-                
-                if (handle_no == -1) {
+            if (handle_no != 0) {
+                try {
+                    int snap = snap_loop_mult * (player.is_song_long() ? 2 : 1);
                     int new_pos = int( map(mouseX, x + POS_X_POSBAR, x + POS_X_POSBAR + WIDTH_POSBAR, 0, parent.seq.getTickLength()) );
-                    parent.seq.setLoopStartPoint(snap_number(snap_number(new_pos, player.midi_resolution*snap), player.marker_timestamps));
+                    var new_pos_snapped = key_control ? snap_number(new_pos, player.marker_timestamps) : snap_number(new_pos, player.midi_resolution*snap);
+                    if (handle_no == -1) parent.seq.setLoopStartPoint(new_pos_snapped);
+                    else if (handle_no == 1) parent.seq.setLoopEndPoint(new_pos_snapped);
                 }
-                
-                else if (handle_no == 1) {
-                    int new_pos = int( map(mouseX, x + POS_X_POSBAR, x + POS_X_POSBAR + WIDTH_POSBAR, 0, parent.seq.getTickLength()) );
-                    parent.seq.setLoopEndPoint(snap_number(snap_number(new_pos, player.midi_resolution*snap), player.marker_timestamps));
-                }
+                catch (IllegalArgumentException iae) { }
             }
-            catch (IllegalArgumentException iae) { }
             
             if (b_metadata.collided() && !dragged) {
                 ui.showTableImmutable(parent.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Metadata in file " + parent.curr_filename);

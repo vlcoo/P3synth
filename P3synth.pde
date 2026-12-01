@@ -37,6 +37,7 @@ Button curr_mid_pressed;
 WaitingDialog dialog_meta_msgs;
 Form dialog_settings;
 boolean show_key_hints = false;
+boolean key_control = false;
 boolean hi_res = false;
 boolean low_frate = false;
 int frame_height;
@@ -342,10 +343,10 @@ void toggle_playlist_win() {
     }
     
     win_plist.reposition();
-    if (player != null && win_plist.isLooping()) {
+    /*if (player != null && win_plist.isLooping()) {
         player.seq.setLoopCount(0);
         player.disp.b_loop.set_pressed(false);
-    }
+    }*/
 }
 
 
@@ -356,8 +357,12 @@ void set_small_height(boolean how) {
 
 
 void keyPressed() {
-    if (keyCode == 18) {        // ALT
+    if (keyCode == ALT) {        // ALT
         show_key_hints = true;
+    }
+    
+    if (keyCode == CONTROL) {
+        key_control = true;
     }
     
     if (key == ' ') {
@@ -460,6 +465,7 @@ void keyPressed() {
 
 void keyReleased() {
     show_key_hints = false;
+    key_control = false;
 }
 
 
