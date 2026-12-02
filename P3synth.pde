@@ -34,8 +34,8 @@ ButtonToolbar media_buttons;
 ButtonToolbar setting_buttons;
 Button b_labs;
 Button curr_mid_pressed;
-WaitingDialog dialog_meta_msgs;
-Form dialog_settings;
+/*WaitingDialog dialog_meta_msgs;
+Form dialog_settings;*/
 boolean show_key_hints = false;
 boolean key_control = false;
 boolean hi_res = false;
@@ -60,7 +60,7 @@ void settings() {
     Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
         @Override
         public void uncaughtException(Thread t, Throwable e) {
-            ui.showException("Please restart P3synth.", "An error occured", new Exception(e));
+            //ui.showException("Please restart P3synth.", "An error occured", new Exception(e));
         }
     });
 }
@@ -84,6 +84,7 @@ void setup() {
     setup_config();
     setup_fonts();
     setup_alt_resources();
+    chooser = new JFileChooser();
     
     player = new Player();
     frame.setDropTarget(new PlayerDropper());
@@ -105,7 +106,8 @@ void setup() {
     }
     
     if (is_newbie) {
-        ui.showInfoDialog(
+        popup = "Welcome! New user\nconfig has been created.";
+        /*ui.showInfoDialog(
             "Welcome! Please check your audio levels.\n\n" +
             
             "Feel free to check the usage guide via the HELP button.\n",
@@ -113,12 +115,12 @@ void setup() {
         if (new File("P3synth config").exists()) ui.showWarningDialog(
             "This version uses a new settings backend, and the old config file will be ignored!\n" +
             "It's recommended to delete the 'P3synth config' file from the executable's directory.",
-        "Settings conflict");
+        "Settings conflict");*/
         prefs.putBoolean("new user", false);
     }
     
     request_media_buttons_refresh();
-    redraw_all();
+    //redraw_all();
     
     if (args != null && args.length > 0) {
         player.vu_anim_val = -1.0;
@@ -142,7 +144,13 @@ void draw() {
     updateDiscordActivity();
     if (!frame.isVisible()) return;
     
-    redraw_all();
+    if (t.is_extended_theme) gradientRect(0, 0, width, frame_height, (int) t.theme[2], t.theme[5], 0, this);
+    else background(t.theme[2]);
+    
+    media_buttons.redraw();
+    setting_buttons.redraw();
+    b_labs.redraw_at_pos(353, player.disp.POS_Y_POSBAR + 7);
+    player.redraw();
     
     if (player.playing_state == 1) {
         int n = (int) (player.seq.getTickPosition() / (player.midi_resolution/div)) % 8;
@@ -155,20 +163,42 @@ void draw() {
         }
     }
     
+    if (popup != "") {
+        var pX = 202;
+        var pY = 166;
+        var alpha = 255.0;
+        
+        if (popup_time > 0) {
+            popup_time--;
+            alpha = map(popup_time, 10, 0, 255.0, 0.0);
+        }
+        else if (popup_time == 0) {
+            popup_time = -1;
+            popup = "";
+            alpha = 0.0;
+        }
+        
+        push();
+        noStroke();
+        fill(0xa0000000, alpha);
+        rect(pX + 8, pY + 8, 320, 50);
+        fill(t.theme[2], alpha);
+        stroke(t.theme[1], alpha);
+        strokeWeight(2);
+        rect(pX, pY, 320, 50);
+        fill(t.theme[0], alpha);
+        textFont(fonts[2]);
+        textAlign(CENTER, CENTER);
+        text(popup, 362, 192);
+        pop();
+    }
+    
+    if (dnd.draggedKind != "") player.custom_info_msg = "OK! (" + dnd.draggedKind + ")";
+    else player.custom_info_msg = "";
+    
     /*if (dnd_mid.draggedOnto) player.custom_info_msg = "OK! (Audio file)";
     else if (dnd_sf.draggedOnto) player.custom_info_msg = "OK! (MIDI Soundfont)";
     else player.custom_info_msg = "";*/
-}
-
-
-void redraw_all() {
-    if (t.is_extended_theme) gradientRect(0, 0, width, frame_height, (int) t.theme[2], t.theme[5], 0, this);
-    else background(t.theme[2]);
-    
-    media_buttons.redraw();
-    setting_buttons.redraw();
-    b_labs.redraw_at_pos(353, player.disp.POS_Y_POSBAR + 7);
-    player.redraw();
 }
 
 
@@ -277,7 +307,7 @@ void setup_buttons() {
 
 
 void setup_media_keys() {
-    ui.showInfoDialog("Global media keys have been enabled.\nPlease follow this wizard to assign the correct keys.", "Setting up media keys");
+    /*ui.showInfoDialog("Global media keys have been enabled.\nPlease follow this wizard to assign the correct keys.", "Setting up media keys");
     mk_setup = "play";
     ui.showInfoDialog("PRESS PLAY KEY NOW, then click OK.\nDon't worry if the PLAY and PAUSE is the same key for you.", "Setting up media keys");
     mk_setup = "pause";
@@ -290,7 +320,7 @@ void setup_media_keys() {
     ui.showInfoDialog("PRESS STOP KEY NOW, then click OK.", "Setting up media keys");
     
     ui.showInfoDialog("Done. This will apply after a program restart.", "Finished setting");
-    mk_setup = "";
+    mk_setup = "";*/
 }
 
 
@@ -385,8 +415,14 @@ void keyPressed() {
     }
     
     else if (key == 'o') {
-        File file = ui.showFileSelection("MIDI files", "mid", "midi");
-        try_play_file(file);
+        /*File file = ui.showFileSelection("MIDI files", "mid", "midi");
+        try_play_file(file);*/
+        chooser.setFileFilter(new FileNameExtensionFilter("MIDI files", "mid", "midi"));
+        if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+            cursor(WAIT);
+            try_play_file(chooser.getSelectedFile());
+            cursor(ARROW);
+        }
     }
     
     else if (key == 'l') {
@@ -398,22 +434,28 @@ void keyPressed() {
     }
     
     else if (key == 'm') {
-        ui.showTableImmutable(player.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Files' metadata");
+        //ui.showTableImmutable(player.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Files' metadata");
+        popup = "NOT IMPLEMENTED";
+        popup_time = 120;
     }
     
     else if (key == 'n') {
-        if (dialog_meta_msgs != null) dialog_meta_msgs.close();
+        /*if (dialog_meta_msgs != null) dialog_meta_msgs.close();
         dialog_meta_msgs = ui.showWaitingDialog(
             "These are lyrics, comments, or other text in the MIDI file.",
             "Meta message history", player.history_text_messages
-        );
+        );*/
+        popup = "NOT IMPLEMENTED";
+        popup_time = 120;
     }
     
     else if (key == 's') {
-        File file = ui.showFileSelection("Instrument patch files", "sf2", "dls");
-        cursor(WAIT);
-        try_load_sf(file);
-        cursor(ARROW);
+        chooser.setFileFilter(new FileNameExtensionFilter("Instrument patch files", "sf2", "dls"));
+        if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+            cursor(WAIT);
+            try_load_sf(chooser.getSelectedFile());
+            cursor(ARROW);
+        }
     }
     
     else if (keyCode == 112) {        // F1
@@ -483,6 +525,8 @@ void keyReleased() {
 
 
 void mousePressed() {
+    if (popup != "") popup_time = 10;
+    
     for (Button b : media_buttons.buttons.values()) {
         if (b.icon_filename.equals("pause") || b.icon_filename.equals("stop")) continue;
         if (b.collided()) curr_mid_pressed = b;
@@ -531,18 +575,17 @@ void mouseReleased() {
         }
         
         else if(setting_buttons.collided("About")) {
-            ui.showInfoDialog(
-                String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE),
-                "About"
-            );
+            popup = String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE);
         }
         
         else if(player.disp.collided_metamsg_rect() && player != null) {
-            if (dialog_meta_msgs != null) dialog_meta_msgs.close();
+            /*if (dialog_meta_msgs != null) dialog_meta_msgs.close();
             dialog_meta_msgs = ui.showWaitingDialog(
                 "These are lyrics, comments, or other text in the MIDI file.",
                 "Meta message history", player.history_text_messages
-            );
+            );*/
+            popup = "NOT IMPLEMENTED";
+            popup_time = 120;
         }
         
         else if(setting_buttons.collided("Update")) {
@@ -552,20 +595,9 @@ void mouseReleased() {
             cursor(ARROW);
             //wd.close();
             
-            if (v > 0) {
-                ui.showConfirmDialog(
-                    "There is a newer release available. Download it?", "Update",
-                    new Runnable() { public void run() { download_latest_ver(); } },
-                    new Runnable() { public void run() {} }
-                );
+            if (v > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
+                download_latest_ver();
             }
-            else if (v == 0) ui.showInfoDialog("You're running the latest release of P3synth.", "Update");
-            else if (v == -1000) ui.showErrorDialog("GitHub could not be reached. Try again later.", "Update");
-            else ui.showInfoDialog(
-                "You're running a version that's ahead of the latest release,\n" +
-                "so this may be the nightly source or a fork of P3synth.",
-                "Update"
-            );
         }
         
         else if(b_labs.collided()) {
@@ -574,10 +606,7 @@ void mouseReleased() {
         
         else if (player.disp.collided_sfload_rect()) {
             if (!player.system_synth && player.sf_filename.equals("Default") && !prefs.getBoolean("dismiss sf tip", false)) {
-                ui.showInfoDialog(
-                    "Bonus: drag and drop SF2/DLS file in that box to load it!\n",
-                    "Switching modes"
-                );
+                popup = "Tip: drag and drop a\nsoundfont file to load it!";
                 prefs.putBoolean("dismiss sf tip", true);
             }
             cursor(WAIT);

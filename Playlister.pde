@@ -205,7 +205,6 @@ public class PlaylistModule extends PApplet {
         int x = this.parentFrame.getX();
         int y = this.parentFrame.getY();
         this.getSurface().setLocation((x < this.width ? x + parentFrame.getWidth() + 2 : x - this.width - 2), (y));
-        this.selfFrame.setSize(new Dimension(542, 120));
     }
     
     
@@ -233,7 +232,7 @@ public class PlaylistModule extends PApplet {
             add_single_file(ui.showFileSelection("MIDI files", "mid", "midi"), false);
         }
         
-        else if (key == 'f') {
+        /*else if (key == 'f') {
             this.cursor(WAIT);
             add_folder(
                 prefs.getBoolean("recursive folder", false),
@@ -241,7 +240,7 @@ public class PlaylistModule extends PApplet {
                 ui.showDirectorySelection()
             );
             this.cursor(ARROW);
-        }
+        }*/
         
         else if (key == 'p') {
             set_current_item(active ? -1 : 0);
@@ -324,15 +323,24 @@ public class PlaylistModule extends PApplet {
             }
             
             else if (buttons_bottom.collided("Save", this)) {
-                String msg = items.isEmpty() ? 
-                    "Playlist is empty" : 
-                    save_as_m3u(ui.showFileSelection("Playlist files", "m3u"), ui.showTextInputDialog("Playlist album title?"));
-                if (!msg.equals("")) ui.showErrorDialog(msg, "Can't save");
+                if (items.isEmpty()) {
+                    popup = "Can't save!\nPlaylist is empty.";
+                }
+                else {
+                    chooser.setFileFilter(new FileNameExtensionFilter("Playlist files", "m3u"));
+                    if (chooser.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                       String msg = save_as_m3u(chooser.getSelectedFile(), JOptionPane.showInputDialog("Playlist title?"));
+                        if (!msg.equals("")) popup = "Can't save!\n" + msg;
+                    }
+                }
             }
             
             else if (buttons_bottom.collided("Load", this)) {
-                String msg = load_m3u(ui.showFileSelection("Playlist files", "m3u"));
-                if (!msg.equals("")) ui.showErrorDialog(msg, "Can't load");
+                chooser.setFileFilter(new FileNameExtensionFilter("Playlist files", "m3u"));
+                if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                    String msg = load_m3u(chooser.getSelectedFile());
+                    if (!msg.equals("")) popup = "Can't load!\n" + msg;
+                }
             }
             
             int i = which_index_clicked();
@@ -477,9 +485,9 @@ public class PlaylistModule extends PApplet {
     
     
     String save_as_m3u(File out, String title) {
-        if (out == null) return "";
+        if (out == null || title == null) return "";
         if (out.exists() &&
-            !ui.showConfirmDialog("File already exists. Overwrite?", "Saving playlist")
+            JOptionPane.showConfirmDialog(frame, "File already exists. Overwrite?", "Saving playlist", JOptionPane.YES_NO_OPTION) != 0
         ) return "";
         
         try {

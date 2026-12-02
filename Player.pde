@@ -530,7 +530,7 @@ class Player {
     void clear_meta_msgs() {
         last_text_message = DEFAULT_EMPTY_MSGS;
         history_text_messages = "";
-        if (dialog_meta_msgs != null) dialog_meta_msgs.setLargeMessage("");
+        //if (dialog_meta_msgs != null) dialog_meta_msgs.setLargeMessage("");
         // marker_timestamps.clear();
     }
     
@@ -601,85 +601,6 @@ class Player {
         this.disp.redraw(true);
         if (vgm_mode) this.vgm_disp.redraw();
         if (mod_mode) this.mod_disp.redraw();
-    }
-    
-    
-    void export_to_wav() {
-        AudioFormat f = new AudioFormat(44100, 16, 2, true, false);
-        
-        HashMap<String, Object> info = new HashMap<String, Object>();
-        info.put("interpolation", "linear");
-        info.put("max polyphony", 128);
-        
-        AudioInputStream stream = null;
-        try {
-            Synthesizer w_syn = MidiSystem.getSynthesizer();
-            Method m = w_syn.getClass().getMethod("openStream", javax.sound.sampled.AudioFormat.class, java.util.Map.class);
-            stream = (AudioInputStream)m.invoke(w_syn, f, info);
-            Sequencer w_seq = MidiSystem.getSequencer(false);
-            w_seq.getTransmitter().setReceiver(w_syn.getReceiver());
-            w_seq.open();
-            w_syn.loadAllInstruments(current_soundfont);
-            final double total = w_send(mid, w_syn.getReceiver());
-            long l = mid.getMicrosecondLength() + 2000000L;
-            long fr = (long)(l * f.getFrameRate() / 1000000);
-            stream = new AudioInputStream(stream, f, fr);
-            AudioSystem.write(stream, AudioFileFormat.Type.WAVE, ui.showDirectorySelection().toPath().resolve(disp.label_filename + ".wav").toFile());
-        }
-        catch (Exception e) {println(e);}
-        finally {
-            if (stream != null) try {
-                stream.close();
-            }
-            catch (IOException e) {}
-        }
-    }
-    
-    double w_send(final Sequence s, final Receiver r) {
-        final float divtype = s.getDivisionType();
-        final Track[] tracks = s.getTracks();
-
-        final int[] trackspos = new int[tracks.length];
-        int mpq = 500000;
-        final int seqres = s.getResolution();
-        long lasttick = 0;
-        long curtime = 0;
-        while (true) {
-            MidiEvent selevent = null;
-            int seltrack = -1;
-            for (int i = 0; i < tracks.length; i++) {
-                final int trackpos = trackspos[i];
-                final Track track = tracks[i];
-                if (trackpos < track.size()) {
-                    final MidiEvent event = track.get(trackpos);
-                    if (selevent == null || event.getTick() < selevent.getTick()) {
-                        selevent = event;
-                        seltrack = i;
-                    }
-                }
-            }
-            if (seltrack == -1) {
-                break;
-            }
-            trackspos[seltrack]++;
-            final long tick = selevent.getTick();
-            if (divtype == Sequence.PPQ) {
-                curtime += (tick - lasttick) * mpq / seqres;
-            } else {
-                curtime = (long) (tick * 1000000.0 * divtype / seqres);
-            }
-            lasttick = tick;
-            final MidiMessage msg = selevent.getMessage();
-            if (msg instanceof MetaMessage) {
-                if (divtype == Sequence.PPQ && ((MetaMessage) msg).getType() == 0x51) {
-                    final byte[] data = ((MetaMessage) msg).getData();
-                    mpq = (data[0] & 0xff) << 16 | (data[1] & 0xff) << 8 | data[2] & 0xff;
-                }
-            } else if (r != null) {
-                r.send(msg, curtime);
-            }
-        }
-        return curtime / 1000000.0;
     }
     
     
@@ -820,7 +741,7 @@ class Player {
                 if (!text.equals("")) {
                     last_text_message = text;
                     history_text_messages += text + "\n";
-                    dialog_meta_msgs.addToLargeMessage(text);
+                    //dialog_meta_msgs.addToLargeMessage(text);
                 }
             }
             

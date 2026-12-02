@@ -1,17 +1,4 @@
-import uibooster.*;
-import uibooster.components.*;
-import uibooster.model.*;
-import uibooster.model.formelements.*;
-import uibooster.model.options.*;
-import uibooster.utils.*;
-
 import java.util.Arrays;
-
-
-UiBooster ui = new UiBooster(
-    UiBoosterOptions.Theme.SWING,
-    "data/graphics/icon_warn.png"
-);
 
 enum ChannelDisplayTypes {
     VUWindows, VerticalBars
@@ -578,7 +565,9 @@ class PlayerDisplay {
             }
             
             if (b_metadata.collided() && !dragged) {
-                ui.showTableImmutable(parent.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Metadata in file " + parent.curr_filename);
+                //ui.showTableImmutable(parent.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Metadata in file " + parent.curr_filename);
+                popup = "NOT IMPLEMENTED";
+                popup_time = 120;
             }
             
             if (win_plist != null && !dragged) {

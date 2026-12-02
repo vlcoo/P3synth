@@ -14,7 +14,6 @@ public class LabsModule extends PApplet {
     Knob k_rt_mod;
     Button b_set;
     Button b_beat;
-    Button b_export;
     
     Knob[] all_knobs;
     Knob curr_knob = null;
@@ -28,7 +27,7 @@ public class LabsModule extends PApplet {
     
     
     public void settings() {
-        this.size(542, 120);
+        this.size(480, 120);
     }
     
     
@@ -65,7 +64,7 @@ public class LabsModule extends PApplet {
         this.text("x", 180, KNOB_Y_POS + 10);
         this.text("x", 250, KNOB_Y_POS + 10);
         this.text("x", 320, KNOB_Y_POS + 10);
-        this.text("Experimental options! Use at your own risk.", 280, 24);
+        this.text("Experimental options! Use at your own risk.", 240, 24);
         
         for (Knob k : all_knobs) {
             if ((k == k_rt_adsr || k == k_rt_mod) && (player.system_synth || player.vgm_mode)) continue;
@@ -75,7 +74,6 @@ public class LabsModule extends PApplet {
         
         b_set.redraw(this);
         b_beat.redraw(this);
-        b_export.redraw(this);
         
         /*if (curr_knob == null) {
             k_player_speed.value = player.seq.getTempoFactor();
@@ -101,17 +99,13 @@ public class LabsModule extends PApplet {
         b_beat.show_label = true;
         b_beat.w = 22;
         b_beat.h = 22;
-        b_export = new Button(492, KNOB_Y_POS + 6, "", "To WAV\n");
-        b_export.show_label = true;
-        b_export.w = 22;
-        b_export.h = 22;
     }
     
     
     void reposition() {
         int x = this.parentFrame.getX();
         int y = this.parentFrame.getY();
-        this.getSurface().setLocation((x + 96), (y > parentFrame.getHeight() + this.height ? y - this.height - 30 : y + parentFrame.getHeight() - 18));
+        this.getSurface().setLocation((x + 126), (y > parentFrame.getHeight() + this.height ? y - this.height - 30 : y + parentFrame.getHeight() - 18));
     }
     
     
@@ -140,7 +134,6 @@ public class LabsModule extends PApplet {
         
         if (mouseButton == LEFT && b_set.collided(this)) curr_mid_pressed = b_set;
         if (mouseButton == LEFT && b_beat.collided(this)) curr_mid_pressed = b_beat;
-        if (mouseButton == LEFT && b_export.collided(this)) curr_mid_pressed = b_export;
         
         if (curr_knob != null) starting_knob_value = curr_knob.value;
         if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
@@ -178,10 +171,16 @@ public class LabsModule extends PApplet {
             
             if (b_set.collided(this)) {
                 if (player.playing_state == -1) return;
+                
+                Object[] possibleValues = key_transforms.keySet().toArray();
+
+                 Object selectedValue = JOptionPane.showInputDialog(frame,
+                             "Applies to whole song, not fully accurate.", "Scale transform",
+                             JOptionPane.QUESTION_MESSAGE, null,
+                             possibleValues, possibleValues[0]);
+                
                 int[] new_key = key_transforms.get(
-                    ui.showSelectionDialog("Applies to whole song, not fully accurate.", "Scale transform", 
-                        new ArrayList<String>(key_transforms.keySet())
-                    )
+                    selectedValue
                 );
                 
                 if (new_key != null) {
@@ -192,31 +191,15 @@ public class LabsModule extends PApplet {
             
             if (b_beat.collided(this)) {
                 if (player.playing_state == -1) return;
-                ui.createForm("Beat modifiers")
-                .addSelection(
-                    "Operation",
-                    Arrays.asList("Skip", "Swap")
-                )
-                .addLabel("* every 2nd or 1st with 2nd.")
-                .setCloseListener(new FormCloseListener() { public void onClose(Form form) {
-                    String op = form.getByIndex(0).asString();
-                    player.set_seq_synth(player.system_synth);
-                    switch (op) {
-                        case "Skip":
-                            beat_skip_sequence(player.mid, 2);
-                            break;
-                            
-                        case "Swap":
-                            beat_swap_sequence(player.mid, 1, 2);
-                            break;
-                    }
-                }})
-                .show();
-            }
-            
-            if (b_export.collided(this)) {
-                if (player.playing_state == -1) return;
-                player.export_to_wav();
+                
+                Object[] possibleValues = { "Skip every 2nd", "Swap 1st with 2nd" };
+                Object selectedValue = JOptionPane.showInputDialog(null,
+                    "Choose an operation", "Beat modifiers",
+                    JOptionPane.QUESTION_MESSAGE, null,
+                    possibleValues, possibleValues[0]
+                );
+                if (selectedValue == possibleValues[0]) beat_skip_sequence(player.mid, 2);
+                else if (selectedValue == possibleValues[1]) beat_swap_sequence(player.mid, 1, 2);
             }
         }
     }

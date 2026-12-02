@@ -64,7 +64,10 @@ void retrieve_control_memory() {
 
 
 void open_config_dialog() {
-    if (dialog_settings != null) dialog_settings.close();
+    popup = "NOT IMPLEMENTED";
+    popup_time = 120;
+    
+    /*if (dialog_settings != null) dialog_settings.close();
     
     dialog_settings = ui.createForm("Settings")
     .addSelection(
@@ -181,5 +184,5 @@ void open_config_dialog() {
     dialog_settings.getByIndex(14).setValue(prefs.get("knob sensitivity", "Medium"));
     dialog_settings.getByIndex(15).setValue(prefs.get("discord rpc", "No"));
     
-    dialog_settings.getWindow().setSize(340, 920);
+    dialog_settings.getWindow().setSize(340, 920);*/
 }
