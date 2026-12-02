@@ -12,6 +12,7 @@ public class PlaylistModule extends PApplet {
     Frame parentFrame;
     Frame selfFrame;
     //DnDPlistListener dnd_playlist;
+    PlayerDropper dnd;
     ButtonToolbar buttons_top;
     ButtonToolbar buttons_bottom;
     
@@ -67,7 +68,8 @@ public class PlaylistModule extends PApplet {
         /*SDrop drop = new SDrop(this);
         dnd_playlist = new DnDPlistListener(this);
         drop.addDropListener(dnd_playlist);*/
-        this.selfFrame.setDropTarget(new PlaylistDropper(this));
+        dnd = new PlayerDropper(this, DropperType.Playlist);
+        this.selfFrame.setDropTarget(dnd);
         
         this.selfFrame.addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentResized(java.awt.event.ComponentEvent e) {
@@ -95,13 +97,14 @@ public class PlaylistModule extends PApplet {
         
         
         if (items.isEmpty()) {
+            scroll_offset_target = 0;
             textFont(fonts[5]);
             this.fill(t.theme[0]);
             textAlign(CENTER, CENTER);
             
             // too many words? idk
-            custom_msg = (show_key_hints ? "Press\n'a' or 'f' to open" : "Drag and drop") +
-                "\na file or folder\nto add...";
+            if (dnd.draggedKind == "") custom_msg = (show_key_hints ? "Press 'a'\nto add a file..." : "Drag and drop\na file or folder\nto add...");
+            else custom_msg = "OK!\n" + dnd.draggedKind;
             text(custom_msg, this.width/2, this.height/2);
         }
         else {
@@ -229,7 +232,10 @@ public class PlaylistModule extends PApplet {
         int prev_item_count = items.size();
         
         if (key == 'a') {
-            add_single_file(ui.showFileSelection("MIDI files", "mid", "midi"), false);
+            chooser.setFileFilter(new FileNameExtensionFilter("MIDI files", "mid", "midi"));
+            if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+               try_add_file(chooser.getSelectedFile(), false);
+            }
         }
         
         /*else if (key == 'f') {
@@ -390,7 +396,50 @@ public class PlaylistModule extends PApplet {
     }
     
     
-    ArrayList<PlaylistItem> add_folder_to_list(boolean recursive, File folder) {
+    void try_add_file(File file, boolean silently) {
+        if (file == null) return;
+        
+        if (file.isDirectory()) {
+            int prev_item_count = items.size();
+            album_title = "";
+            ArrayList<PlaylistItem> aux = create_playlist_from_folder(prefs.getBoolean("recursive folder", false), file);
+            
+            if (!aux.isEmpty()) {
+                if (replace_playlist_folder) {
+                    items = aux;
+                    set_shuffle(shuffled);
+                    set_current_item(0);
+                }
+                else {
+                    Collections.sort(aux, new PlaylistItem());
+                    items.addAll(aux);
+                }
+                if (prev_item_count == 0 || replace_playlist_folder) set_current_item(0);
+            }
+            else popup = "Folder had no valid MIDI files.";
+        }
+        
+        else {
+            if (!is_valid_midi(file)) {
+                if (!silently) popup = "Unreadable file!";
+                return;
+            }
+            
+            items.add(new PlaylistItem(file));
+        }
+    }
+    
+    
+    void try_add_files(List<File> files) {
+        int prev_item_count = items.size();
+        for (var file : files) {
+            try_add_file(file, true);
+        }
+        if (items.size() == prev_item_count) popup = "None of the files were valid MIDIs.";
+    }
+    
+    
+    ArrayList<PlaylistItem> create_playlist_from_folder(boolean recursive, File folder) {
         ArrayList<PlaylistItem> aux = new ArrayList<>();
         
         try (Stream<Path> stream = recursive ? Files.walk(folder.toPath(), 4) : Files.list(folder.toPath())) {
@@ -407,63 +456,6 @@ public class PlaylistModule extends PApplet {
         }
         
         return aux;
-    }
-    
-    
-    void add_folder(boolean recursive, boolean replace, File folder) {
-        if (folder == null) return;
-        album_title = "";
-        ArrayList<PlaylistItem> aux = add_folder_to_list(recursive, folder);
-        
-        if (!aux.isEmpty()) {
-            if (replace) {
-                items = aux;
-                set_shuffle(shuffled);
-            }
-            else {
-                Collections.sort(aux, new PlaylistItem());
-                items.addAll(aux);
-            }
-        }
-        else ui.showErrorDialog("Folder didn't contain any valid MIDI files.", "Can't add");
-    }
-    
-    
-    void add_single_file(File file, boolean silently) {
-        if (file == null) return;
-        if (!is_valid_midi(file)) {
-            if (!silently) ui.showErrorDialog("Invalid MIDI data!", "Can't add");
-            return;
-        }
-        
-        items.add(new PlaylistItem(file));
-    }
-    
-    
-    void try_add_auto(File file, boolean silently) {
-        if (!file.exists()) return;
-        if (file.isFile()) add_single_file(file, silently);
-        else if (file.isDirectory()) add_folder(
-            prefs.getBoolean("recursive folder", false), 
-            prefs.getBoolean("replace playlist", true), 
-            file
-        );
-    }
-    
-    
-    void try_replace_list_and_play(List<File> files) {
-        int prev_item_count = items.size();
-        for (var file : files) {
-            add_single_file(file, true);
-        }
-        if (prev_item_count == 0 && items.size() > prev_item_count) set_current_item(0);
-    }
-    
-    
-    void try_replace_list_and_play(File directory) {
-        int prev_item_count = items.size();
-        add_folder(prefs.getBoolean("recursive folder", false), true, directory);
-        if (prev_item_count == 0 && items.size() > prev_item_count) set_current_item(0);
     }
     
     
@@ -537,7 +529,7 @@ public class PlaylistModule extends PApplet {
                 
                 File f = new File(l);
                 if (f.exists() && is_valid_midi(f)) {
-                    if (f.isDirectory()) aux.addAll(add_folder_to_list(false, f));
+                    if (f.isDirectory()) aux.addAll(create_playlist_from_folder(false, f));
                     else if (f.isFile()) aux.add(new PlaylistItem(f));
                 }
                 
@@ -550,7 +542,7 @@ public class PlaylistModule extends PApplet {
             return "IOException!";
         }
         
-        if (aux.isEmpty()) return "Playlist didn't contain any valid MIDI files.";
+        if (aux.isEmpty()) return "Playlist had no valid MIDI files.";
         
         items = aux;
         set_shuffle(shuffled);
@@ -608,32 +600,6 @@ boolean is_valid_midi(File mid) {
     }
 }
 */
-
-class PlaylistDropper extends DropTarget {
-    PlaylistModule win;
-    
-    public PlaylistDropper(PlaylistModule win) {
-        this.win = win;
-    }
-    
-    @Override
-    public void drop(DropTargetDropEvent dtde) {
-        dtde.acceptDrop(DnDConstants.ACTION_COPY);
-        try {
-            var a = dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
-            var list = (List<File>) a;
-            win.cursor(WAIT);
-            if (list.size() == 1) win.try_add_auto(list.get(0), false);
-            else if (list.size() > 1) win.try_replace_list_and_play(list);
-            win.cursor(ARROW);
-        } catch (UnsupportedFlavorException e) {
-            throw new RuntimeException(e);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        dtde.dropComplete(true);
-    }
-}
 
 
 class PlaylistItem implements Comparator<PlaylistItem> {

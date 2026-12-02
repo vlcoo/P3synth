@@ -7,6 +7,9 @@ import processing.awt.PSurfaceAWT;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.dnd.*;
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.util.Locale;
 
 final processing.core.PApplet PARENT = this;
@@ -22,6 +25,7 @@ LabsModule win_labs;
 PlaylistModule win_plist;
 /*DnDMidListener dnd_mid;
 DnDSfListener dnd_sf;*/
+PlayerDropper dnd;
 PImage[] logo_anim;
 PImage[] osc_type_textures;
 PImage midi_program_icon;
@@ -42,6 +46,9 @@ boolean hi_res = false;
 boolean low_frate = false;
 int frame_height;
 boolean expanded = false;
+String popup = "";
+int popup_time = -1;
+JFileChooser chooser;
 
 static {
     System.setProperty("sun.java2d.uiScale", "1.00");
@@ -87,7 +94,10 @@ void setup() {
     chooser = new JFileChooser();
     
     player = new Player();
-    frame.setDropTarget(new PlayerDropper());
+    dnd = new PlayerDropper(this, DropperType.Player);
+    dnd.setDefaultActions(DnDConstants.ACTION_MOVE);
+    frame.setDropTarget(dnd);
+    
     /*SDrop drop = new SDrop(PARENT);
     dnd_mid = new DnDMidListener();
     dnd_sf = new DnDSfListener();
@@ -386,6 +396,8 @@ void toggle_playlist_win() {
 void toggle_expanded() {
     expanded = !expanded;
     windowResize(expanded ? 980 : 724, 420);
+    popup = "Window size changed";
+    popup_time = 120;
 }
 
 
@@ -699,45 +711,107 @@ class DnDSfListener extends DropListener {
 }
 */
 
+enum DropperType {
+    Player, Playlist
+}
 
 class PlayerDropper extends DropTarget {
+    DropperType type;
+    PApplet win;
+    String draggedKind = "";
+    
+    public PlayerDropper(PApplet parent, DropperType dropperType) {
+        win = parent;
+        type = dropperType;
+    }
+    
     @Override
-    public void drop(DropTargetDropEvent dtde) {
-        dtde.acceptDrop(DnDConstants.ACTION_COPY);
+    public void dragEnter(DropTargetDragEvent dtde) {
         try {
             var list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
             if (list.size() == 1) {
-                cursor(WAIT);
+                File f = list.get(0);
+                if (f.isDirectory()) draggedKind = replace_playlist_folder ? "Play folder" : "Queue folder";
+                else {
+                    if (file_is_extension(f, mid_extensions)) {
+                        switch (type) {
+                            case Player:
+                                draggedKind = "Play MIDI";
+                                break;
+                            case Playlist:
+                                draggedKind = "Queue file";
+                                break;
+                        }
+                    }
+                    else if (file_is_extension(f, sf_extensions)) draggedKind = "Load Soundfont";
+                }
+            }
+            else if (list.size() > 1) {
+                draggedKind = "Queue multiple files";
+            }
+        } catch (UnsupportedFlavorException e) {
+            draggedKind = "";
+        } catch (IOException e) {
+            draggedKind = "";
+        }
+    }
+    
+    @Override
+    public void dragOver(DropTargetDragEvent dtde) {
+        if (draggedKind == "") dtde.rejectDrag();
+    }
+
+    @Override
+    public void dragExit(DropTargetEvent dte) {
+        draggedKind = "";
+    }
+    
+    @Override
+    public void drop(DropTargetDropEvent dtde) {
+        dtde.acceptDrop(DnDConstants.ACTION_MOVE);
+        popup = "";
+        try {
+            var list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+            if (list.size() == 1) {
+                win.cursor(WAIT);
                 File f = list.get(0);
                 if (f.isDirectory()) {
                     if (win_plist == null || !win_plist.selfFrame.isVisible()) toggle_playlist_win();
-                    win_plist.try_replace_list_and_play(f);
+                    win_plist.try_add_file(f, false);
                 }
                 else {
-                    if (file_is_extension(f, mid_extensions) && try_play_file(f)) {
-                        media_buttons.get_button("Pause").set_pressed(false);
+                    if (file_is_extension(f, mid_extensions)) {
+                        switch (type) {
+                            case Player:
+                                if (try_play_file(f)) media_buttons.get_button("Pause").set_pressed(false);
+                                break;
+                            case Playlist:
+                                if (win_plist == null || !win_plist.selfFrame.isVisible()) toggle_playlist_win();
+                                win_plist.try_add_file(f, false);
+                                break;
+                        }
                     }
                     
                     else if (file_is_extension(f, sf_extensions) && try_load_sf(f)) {
-                        
                     }
                     
                     else {
-                        ui.showErrorDialog("Unsupported! Only MIDIs, SF2s and DLSs, please.", "Can't play");
+                        popup = "Unsupported! Only MIDIs,\nSF2s and DLSs, please.";
                     }
                 }
-                cursor(ARROW);
+                win.cursor(ARROW);
             }
             else if (list.size() > 1) {
                 if (win_plist == null || !win_plist.selfFrame.isVisible()) toggle_playlist_win();
-                win_plist.try_replace_list_and_play(list);
+                win_plist.try_add_files(list);
             }
         } catch (UnsupportedFlavorException e) {
-            ui.showErrorDialog("Not a file!", "Can't play");
+            popup = "Not a file!";
         } catch (IOException e) {
-            ui.showErrorDialog("Unreadable!", "Can't play");
+            popup = "Unreadable file!";
         }
         dtde.dropComplete(true);
+        draggedKind = "";
     }
 }
 
@@ -748,7 +822,7 @@ boolean try_play_file(File selection, boolean invoked_from_playlist) {
         String response = player.play_file(s);
         
         if (!response.equals("")) {
-            ui.showErrorDialog(response, "Can't play");
+            popup = "Can't play!\n" + response;
             return false;
         }
         if (player.vu_anim_val >= 0.0) player.vu_anim_val = -1.0;
@@ -769,7 +843,7 @@ boolean try_load_sf(File selection) {
         String response = player.load_soundfont(selection);
         
         if (!response.equals("")) {
-            ui.showErrorDialog(response, "Can't load");
+            popup = "Can't load!\n" + response;
             return false;
         }
         return true;

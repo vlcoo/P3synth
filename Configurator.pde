@@ -9,6 +9,7 @@ boolean ticks_instead_of_minsec = false;
 ChannelDisplayTypes channel_disp_type;
 HashMap<String, Integer> media_keys = new HashMap<>();
 String mk_setup = "";
+boolean replace_playlist_folder = true;
 
 
 void setup_config() {
@@ -35,6 +36,7 @@ void setup_config() {
     ticks_instead_of_minsec = prefs.getBoolean("ticks timer", false);
     p = prefs.get("pos snap", "No");
     snap_pos_mult = p.equals("Yes (fine)") ? 2 : p.equals("Yes (coarse)") ? 4 : 0;
+    replace_playlist_folder = prefs.getBoolean("replace playlist", true);
     
     if (prefs.getBoolean("remember", true)) retrieve_control_memory();
     load_media_keys();
