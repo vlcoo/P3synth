@@ -37,15 +37,16 @@ abstract class ChannelDisplay {
     
     
     void update_all_values() {
-        if (parent.last_note.isEmpty())
-            meter_vu_target = 0;
-        else
-            try {
-                meter_vu_target = parent.curr_global_amp * parent.amp_multiplier * parent.last_note.get(parent.last_note.lastKey());
-            }
-            catch (NullPointerException npe) {
-                println("npe at renew");
-            }
+        Entry<Integer, Float> last_note = parent.get_last_note();
+        
+        meter_ch_volume = parent.curr_global_amp * parent.amp_multiplier;
+        try {
+            meter_velocity = last_note == null ? 0 : last_note.getValue();
+            meter_vu_target = parent.curr_global_amp * parent.amp_multiplier * meter_velocity;
+        }
+        catch (NullPointerException npe) {
+            println("npe at renew");
+        }
         
         if (METER_LERP_QUICKNESS > 0) {
             if (meter_vu_lerped < meter_vu_target) meter_vu_lerped += METER_LERP_QUICKNESS * abs(meter_vu_lerped - meter_vu_target);
@@ -61,17 +62,6 @@ abstract class ChannelDisplay {
             return;
         }
         
-        meter_ch_volume = parent.curr_global_amp * parent.amp_multiplier;
-        if (parent.last_note.isEmpty())
-            meter_velocity = 0;
-        else
-            try {
-                meter_velocity = parent.last_note.get(parent.last_note.lastKey());
-            }
-            catch (NullPointerException npe) {
-                println("npe at renew");
-            }
-        
         label_osc_type = parent.osc_type;
         if (player.system_synth) label_midi_program = parent.midi_program;
         else label_midi_program = -1;
@@ -80,8 +70,7 @@ abstract class ChannelDisplay {
         label_sostenuto_pedal = parent.sostenuto_pedal;
         label_soft_pedal = parent.soft_pedal;
         
-        int notecode = -1;
-        if (!parent.last_note.isEmpty()) notecode = parent.last_note.lastKey() - 21;
+        int notecode = last_note == null ? -1 : last_note.getKey() - 21;
         if (label_osc_type == 4) { if (notecode <= -1) label_note = "|  |"; else label_note = "/ \\"; }
         else {
             if (notecode < 0) label_note = "-";

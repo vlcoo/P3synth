@@ -1,6 +1,5 @@
 import processing.sound.*;
 import java.util.ConcurrentModificationException;
-import org.apache.commons.collections4.map.LinkedMap;
 
 
 public class ChannelOsc {
@@ -27,14 +26,14 @@ public class ChannelOsc {
     
     // values to be read by the display...:
     int midi_program = 0;
-    LinkedMap<Integer, Float> last_note;
+    LinkedHashMap<Integer, Float> last_note;
     
     
     ChannelOsc() {
         current_notes = new HashMap<Integer, RTSoundObject>();
         curr_holding = new ArrayList();
         curr_sostenuting = new ArrayList();
-        last_note = new LinkedMap<>();
+        last_note = new LinkedHashMap<>();
     }
     
     
@@ -42,7 +41,7 @@ public class ChannelOsc {
         current_notes = new HashMap<Integer, RTSoundObject>();
         curr_holding = new ArrayList();
         curr_sostenuting = new ArrayList();
-        last_note = new LinkedMap<>();
+        last_note = new LinkedHashMap<>();
         set_osc_type(osc_type);
     }
     
@@ -145,8 +144,7 @@ public class ChannelOsc {
             s.stop(force);
         }
         
-        int index = last_note.indexOf(note_code);
-        if (index >= 0) last_note.remove(last_note.indexOf(note_code));
+        last_note.remove(note_code);
     }
     
     
@@ -287,6 +285,14 @@ public class ChannelOsc {
         curr_global_pan = 0.0;
         curr_bend_range = 2.0;
         bend_freq_ratio = 1.0;
+    }
+    
+    
+    Entry<Integer, Float> get_last_note() {
+        var iterator = last_note.entrySet().iterator();
+        Entry<Integer, Float> lastElement = null;
+        while (iterator.hasNext()) { lastElement = iterator.next(); }
+        return lastElement;
     }
 }
 
