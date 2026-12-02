@@ -1,11 +1,3 @@
-import com.github.kwhat.jnativehook.GlobalScreen;
-import com.github.kwhat.jnativehook.NativeHookException;
-import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
-import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
-
-
-java.util.List vgm_extensions = Arrays.asList("vgm", "nsf", "spc", "gbs", "nes");
-java.util.List mod_extensions = Arrays.asList("mod");
 java.util.List mid_extensions = Arrays.asList("mid", "midi");
 java.util.List sf_extensions = Arrays.asList("sf2", "dls");
 
@@ -93,52 +85,6 @@ class ThemeEngine {
     }
 }
 
-
-class MediaKeysListener implements NativeKeyListener {
-    public void nativeKeyPressed(NativeKeyEvent e) {
-        if (!mk_setup.equals("")) {
-            prefs.put("media " + mk_setup, String.valueOf(e.getRawCode()));
-            return;
-        }
-        
-        if (player.playing_state == -1) return;
-        
-        if (media_keys.get("play").equals(media_keys.get("pause"))) {
-            if (e.getRawCode() == media_keys.get("play")) {
-                Button b = media_buttons.get_button("Pause");
-                player.set_playing_state( b.pressed ? 1 : 0 );
-                return;
-            }
-        }
-        else {
-            if (e.getRawCode() == media_keys.get("play")) {
-                player.set_playing_state(1);
-                return;
-            }
-            if (e.getRawCode() == media_keys.get("pause")) {
-                player.set_playing_state(0);
-                return;
-            }
-        }
-        
-        if (win_plist != null) {
-            if (e.getRawCode() == media_keys.get("back")) {
-                win_plist.previous();
-                return;
-            }
-            if (e.getRawCode() == media_keys.get("forward")) {
-                win_plist.next();
-                return;
-            }
-        }
-        
-        if (e.getRawCode() == media_keys.get("stop")) {
-            player.set_playing_state(-1);
-            if (win_plist != null) win_plist.set_current_item(-1);
-            return;
-        }
-    }
-}
 
 final String[] NOTE_NAMES = new String[] {"A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"};
 
@@ -312,5 +258,4 @@ File save_sequence_to_file(Sequence sequence) {
     }
     return f;
 }
-
         

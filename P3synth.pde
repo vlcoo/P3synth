@@ -104,17 +104,6 @@ void setup() {
     drop.addDropListener(dnd_mid);
     drop.addDropListener(dnd_sf);*/
     
-    
-    if (prefs.getBoolean("media keys", false)) {
-        try {
-            GlobalScreen.registerNativeHook();
-            GlobalScreen.addNativeKeyListener(new MediaKeysListener());
-        }
-        catch (NativeHookException nhe) {
-            println("nhe on media keys");
-        }
-    }
-    
     if (is_newbie) {
         popup = "Welcome! New user\nconfig has been created.";
         /*ui.showInfoDialog(
@@ -551,10 +540,6 @@ void mousePressed() {
     else if (player.disp.b_next.collided()) curr_mid_pressed = player.disp.b_next;
     
     if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
-    else if (player != null) {
-        player.vgm_disp.check_buttons(mouseButton);
-        if (player.mod_disp != null) player.mod_disp.check_buttons(mouseButton);
-    }
 }
 
 

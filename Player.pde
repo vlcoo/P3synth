@@ -1,10 +1,8 @@
 import javax.sound.midi.*;
 import javax.sound.midi.Sequence;
-import uk.co.kernite.VGM.*;
 import java.util.LinkedHashMap;
 import java.util.HashSet;
 import javax.sound.sampled.*;
-import java.lang.reflect.Method;
 
 
 class Player {
@@ -13,16 +11,12 @@ class Player {
     final String DEFAULT_STOPPED_MSG = "Drag and drop a file to play...";
     final String DEFAULT_EMPTY_MSGS = "• no messages •";
     
-    VGMPlayer vgm_player;
-    micromod.Player mod_player;
     boolean new_engine = false;
     Sequencer seq;
     Sequence mid;
     javax.sound.midi.Synthesizer alt_syn;
     MidiFileFormat metadata;
     PlayerDisplay disp;
-    VGMPlayerDisplay vgm_disp;
-    ModPlayerDisplay mod_disp;
     int midi_resolution;
     int meta_channel_prefix = 0;
     int meta_curr_track = 0;
@@ -39,8 +33,6 @@ class Player {
     int mid_scale = 0;         // major
     int playing_state = -1;    // -1 no loaded, 0 paused, 1 playing
     boolean system_synth = false;
-    boolean vgm_mode = false;
-    boolean mod_mode = false;
     float vu_anim_val = 0.0;
     boolean vu_anim_returning = false;
     float osc_synth_volume_mult = 1.0;
@@ -75,10 +67,6 @@ class Player {
             disp.b_loop.set_pressed(false);
         }
         if (system_synth) load_soundfont(new File(prefs.get("sf path", "")), false);
-        
-        vgm_player = new VGMPlayer(44100);
-        vgm_player.setVolume(0.5);
-        vgm_disp = new VGMPlayerDisplay(vgm_player);
     }
     
     
@@ -182,13 +170,6 @@ class Player {
     
     
     String play_file(String filename, boolean keep_paused) {
-        if (vgm_extensions.contains(filename.toLowerCase().substring(filename.lastIndexOf(".")+1))) {
-            return play_vgm(filename);
-        }
-        else if (mod_extensions.contains(filename.toLowerCase().substring(filename.lastIndexOf(".")+1))) {
-            return play_mod(filename);
-        }
-        
         set_playing_state(-1);
         File file = new File(filename);
         if (system_synth && prefs.getBoolean("autoload sf", true)) try_match_soundfont(filename);
@@ -205,8 +186,6 @@ class Player {
             setTicks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
             set_playing_state(keep_paused ? 0 : 1);
-            vgm_player.stop();
-            if (mod_player != null) mod_player.stop();
         }
         catch(InvalidMidiDataException imde) {
             return "Invalid MIDI data!";
@@ -216,8 +195,6 @@ class Player {
         }
         catch (Exception e) {}
         
-        vgm_mode = false;
-        mod_mode = false;
         metadata_map.put("Song tempo", Integer.toString(floor(seq.getTempoInBPM())) + " BPM");
         
         for (Track track : mid.getTracks()) {
@@ -235,63 +212,6 @@ class Player {
         }
         
         return "";
-    }
-    
-    
-    String play_mod(String filename) {
-        try {
-            vgm_player.stop();
-            vgm_mode = false;
-            if (mod_player != null) mod_player.stop();
-            mod_player = new micromod.Player(new micromod.Module(new FileInputStream(filename)), true, true);
-            mod_disp = new ModPlayerDisplay(mod_player);
-            Thread t = new Thread(mod_player);
-            t.start();
-        }
-        catch(Exception e) {
-            print(e.toString());
-            return "Impossible";
-        }
-        mod_mode = true;
-        set_playing_state(-1);
-        curr_filename = filename;
-        return "";
-    }
-    
-    
-    String play_vgm(String filename) {
-        try {
-            if (mod_player != null) mod_player.stop();
-            mod_mode = false;
-            vgm_player.stop();
-            vgm_player.loadFile(filename);
-            vgm_player.startTrack(0, disp.b_loop.pressed ? 3600 : 60);
-            vgm_emu_type = vgm_player.getEmuName();
-        }
-        catch (Exception e) {
-            return "Impossible";
-        }
-        vgm_mode = true;
-        set_playing_state(-1);
-        curr_filename = filename;
-        return "";
-    }
-    
-    
-    void play_wav(String filename) {
-        // no
-        set_playing_state(-1);
-        File file = new File(filename);
-        load_soundfont(file);
-        //prep_javax_midi();
-        try {
-            event_listener.send(new ShortMessage(128, 0, 48, 127), 0);
-            event_listener.send(new ShortMessage(192, 0, 0, 0), 0);
-            event_listener.send(new ShortMessage(144, 0, 48, 127), 0);
-        }
-        catch (InvalidMidiDataException imde) {
-            println("imde on wav");
-        }
     }
     
     
@@ -599,8 +519,6 @@ class Player {
         }
         
         this.disp.redraw(true);
-        if (vgm_mode) this.vgm_disp.redraw();
-        if (mod_mode) this.mod_disp.redraw();
     }
     
     

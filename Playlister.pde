@@ -95,7 +95,6 @@ public class PlaylistModule extends PApplet {
             scroll_offset -= SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
         }
         
-        
         if (items.isEmpty()) {
             scroll_offset_target = 0;
             textFont(fonts[5]);
@@ -445,7 +444,7 @@ public class PlaylistModule extends PApplet {
         try (Stream<Path> stream = recursive ? Files.walk(folder.toPath(), 4) : Files.list(folder.toPath())) {
             stream.filter(Files::isRegularFile).forEach( (k) -> {
                 File f = k.toFile();
-                if (is_valid_midi(f)) {
+                if (file_is_extension(f, mid_extensions)) {
                     PlaylistItem i = new PlaylistItem(f);
                     aux.add(i);
                 }
@@ -552,11 +551,6 @@ public class PlaylistModule extends PApplet {
 
 
 boolean is_valid_midi(File mid) {
-    if (vgm_extensions.contains(mid.getName().toLowerCase().substring(mid.getName().lastIndexOf(".")+1)))
-        return true;
-    if (mod_extensions.contains(mid.getName().toLowerCase().substring(mid.getName().lastIndexOf(".")+1)))
-        return true;
-    
     try {
         MidiSystem.getSequence(mid);
     }

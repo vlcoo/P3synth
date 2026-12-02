@@ -67,8 +67,7 @@ public class LabsModule extends PApplet {
         this.text("Experimental options! Use at your own risk.", 240, 24);
         
         for (Knob k : all_knobs) {
-            if ((k == k_rt_adsr || k == k_rt_mod) && (player.system_synth || player.vgm_mode)) continue;
-            if ((k == k_player_speed || k == k_pitchbend) && player.vgm_mode) continue;
+            if ((k == k_rt_adsr || k == k_rt_mod) && player.system_synth) continue;
             k.redraw(this);
         }
         
@@ -241,7 +240,6 @@ public class LabsModule extends PApplet {
             catch (InvalidMidiDataException imde) {
                 println("imde on labs vol!!");
             }
-            if (player.vgm_player.isPlaying()) player.vgm_player.setVolume(k_volume.value/2);
         }
         else if (curr_knob == k_rt_adsr && !player.system_synth) {
             RTSoundObject.amp_env_start_ticks = (int)(k_rt_adsr.value);
