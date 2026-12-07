@@ -104,7 +104,7 @@ public class LabsModule extends PApplet {
     void reposition() {
         int x = this.parentFrame.getX();
         int y = this.parentFrame.getY();
-        this.getSurface().setLocation((x + 126), (y > parentFrame.getHeight() + this.height ? y - this.height - 30 : y + parentFrame.getHeight() - 18));
+        this.getSurface().setLocation((x + 126), (displayHeight - (y + parentFrame.getHeight()) < this.height ? y - this.height - 30 : y + parentFrame.getHeight() - 18));
     }
     
     
@@ -192,7 +192,7 @@ public class LabsModule extends PApplet {
                 if (player.playing_state == -1) return;
                 
                 Object[] possibleValues = { "Skip every 2nd", "Swap 1st with 2nd" };
-                Object selectedValue = JOptionPane.showInputDialog(null,
+                Object selectedValue = JOptionPane.showInputDialog(frame,
                     "Choose an operation", "Beat modifiers",
                     JOptionPane.QUESTION_MESSAGE, null,
                     possibleValues, possibleValues[0]
