@@ -2,13 +2,11 @@ import javax.sound.midi.*;
 import javax.sound.midi.Sequence;
 import java.util.LinkedHashMap;
 import java.util.HashSet;
-import javax.sound.sampled.*;
 
 
 class Player {
     final int LENGTH_THRESHOLD = 90000000;
     final int TEMPO_LIMIT = 1000;
-    final String DEFAULT_STOPPED_MSG = "Drag and drop a file to play...";
     final String DEFAULT_EMPTY_MSGS = "• no messages •";
     
     boolean new_engine = false;
@@ -23,10 +21,9 @@ class Player {
     int num_tracks = 0;
     ChannelOsc[] channels;
     long prev_position;
-    String curr_filename = DEFAULT_STOPPED_MSG;
+    String curr_filepath = "";
     Soundbank current_soundfont;
     String sf_filename = "Default";
-    String vgm_emu_type = "";
     int curr_rpn = 0;
     int curr_bank = 0;
     int mid_rootnote = 0;      // C
@@ -169,10 +166,10 @@ class Player {
     }
     
     
-    String play_file(String filename, boolean keep_paused) {
+    String play_file(String filepath, boolean keep_paused) {
         set_playing_state(-1);
-        File file = new File(filename);
-        if (system_synth && prefs.getBoolean("autoload sf", true)) try_match_soundfont(filename);
+        File file = new File(filepath);
+        if (system_synth && prefs.getBoolean("autoload sf", true)) try_match_soundfont(filepath);
         
         try {
             mid = MidiSystem.getSequence(file);
@@ -182,7 +179,7 @@ class Player {
             if (seq.getTempoInBPM() >= TEMPO_LIMIT) throw new InvalidMidiDataException();
             
             midi_resolution = mid.getResolution();
-            curr_filename = filename;
+            curr_filepath = filepath;
             setTicks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
             set_playing_state(keep_paused ? 0 : 1);
@@ -190,10 +187,12 @@ class Player {
         catch(InvalidMidiDataException imde) {
             return "Invalid MIDI data!";
         }
-        catch(IOException ioe) {
-            return "I/O Exception!";
+        catch(FileNotFoundException ioe) {
+            return "File disappeared...";
         }
-        catch (Exception e) {}
+        catch(IOException ioe) {
+            return exception_to_human(ioe);
+        }
         
         metadata_map.put("Song tempo", Integer.toString(floor(seq.getTempoInBPM())) + " BPM");
         
@@ -260,6 +259,13 @@ class Player {
     }
     
     
+    void reload_prev_file() {
+        if (curr_filepath == "") return;
+        var response = play_file(curr_filepath);
+        if (response != "") popup = response;
+    }
+    
+    
     void try_match_soundfont(String mid_filename) {
         mid_filename = mid_filename.replaceFirst("[.][^.]+$", "");
         File f = new File(mid_filename + ".dls");
@@ -279,12 +285,17 @@ class Player {
     
     
     String load_soundfont(File file, boolean switch_mode) {
+        int playing_state_before = playing_state;
+        if (playing_state == 1) set_playing_state(0);
         try {
+            popup = "Applying soundfont...";
             if (current_soundfont != null) alt_syn.unloadAllInstruments(current_soundfont);
-            current_soundfont = MidiSystem.getSoundbank(file);
-            if (switch_mode) set_seq_synth(true);
-            alt_syn.loadAllInstruments(current_soundfont);
             sf_filename = check_and_shrink_string(file.getName().replaceFirst("[.][^.]+$", ""), 16);
+            current_soundfont = MidiSystem.getSoundbank(file);
+            if (switch_mode && !system_synth) set_seq_synth(true);
+            alt_syn.loadAllInstruments(current_soundfont);
+            if (playing_state_before == 1) set_playing_state(1);
+            popup = "";
             
             metadata_map.put("SF Name", current_soundfont.getName());
             metadata_map.put("SF Description", current_soundfont.getDescription());
@@ -294,7 +305,7 @@ class Player {
             return "Invalid SF data!";
         }
         catch (IOException ioe) {
-            return "I/O Error!";
+            return exception_to_human(ioe);
         }
         return "";
     }
@@ -302,7 +313,7 @@ class Player {
     
     void set_seq_synth(boolean is_system) {
         int playing_state_before = playing_state;
-        String prev_filename = curr_filename;
+        String prev_filepath = curr_filepath;
         int prev_ticks = seq == null ? 0 : int(seq.getTickPosition());
         long[] prev_looppoints = null;
         if (seq != null) prev_looppoints = new long[] {seq.getLoopStartPoint(), seq.getLoopEndPoint()};
@@ -332,7 +343,7 @@ class Player {
         
         if (playing_state_before >= 0) {
             prep_javax_midi(true);
-            play_file(prev_filename, playing_state_before == 0);
+            play_file(prev_filepath, playing_state_before == 0);
             seq.setLoopStartPoint(prev_looppoints[0]);
             seq.setLoopEndPoint(prev_looppoints[1]);
             setTicks(prev_ticks);
@@ -439,7 +450,7 @@ class Player {
         curr_bank = 0;
         mid_rootnote = 0;
         mid_scale = 0;
-        curr_filename = DEFAULT_STOPPED_MSG;
+        //curr_filepath = "";
         epoch_at_begin = 0;
         marker_timestamps.clear();
         

@@ -11,7 +11,6 @@ public class PlaylistModule extends PApplet {
     PApplet parentPApplet;
     Frame parentFrame;
     Frame selfFrame;
-    //DnDPlistListener dnd_playlist;
     PlayerDropper dnd;
     ButtonToolbar buttons_top;
     ButtonToolbar buttons_bottom;
@@ -168,7 +167,7 @@ public class PlaylistModule extends PApplet {
             else {
                 active = true;
                 File f = items.get(current_item).file;
-                if (!player.curr_filename.equals(f.getAbsolutePath())) try_play_file(f, true);
+                if (!player.curr_filepath.equals(f.getAbsolutePath())) try_play_file(f, true);
             }
         }
         
@@ -562,38 +561,6 @@ boolean is_valid_midi(File mid) {
     }
     return true;
 }
-
-
-/*class DnDPlistListener extends DropListener {
-    boolean draggedOnto = false;
-    int PADDING = 32;
-    PlaylistModule win;
-    
-    DnDPlistListener(PlaylistModule win) {
-        this.win = win;
-        setTargetRect(win.width-128, 8, 116, 48);
-        setTargetRect(PADDING, 46, win.width-PADDING*2, win.height-92);
-    }
-    
-    void dropEnter() {
-        draggedOnto = true;
-    }
-    
-    void dropLeave() {
-        draggedOnto = false;
-    }
-    
-    void dropEvent(DropEvent e) {
-        if (e.file() == null) return;
-        
-        int prev_item_count = win.items.size();
-        win.cursor(WAIT);
-        win.try_add_auto(e.file());
-        win.cursor(ARROW);
-        if (prev_item_count == 0 && win.items.size() > prev_item_count) win.set_current_item(0);
-    }
-}
-*/
 
 
 class PlaylistItem implements Comparator<PlaylistItem> {

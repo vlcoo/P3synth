@@ -16,6 +16,7 @@ final processing.core.PApplet PARENT = this;
 final float VERCODE = 30.00;
 final float OVERALL_VOL = 0.8;
 final float HIRES_MULT = 2;
+final String DEFAULT_STOPPED_MSG = "Drag and drop a file to play...";
 
 String process_id = "p3synth-newly";
 Frame frame;
@@ -23,8 +24,6 @@ String osname;
 Player player;
 LabsModule win_labs;
 PlaylistModule win_plist;
-/*DnDMidListener dnd_mid;
-DnDSfListener dnd_sf;*/
 PlayerDropper dnd;
 PImage[] logo_anim;
 PImage[] osc_type_textures;
@@ -97,12 +96,6 @@ void setup() {
     dnd = new PlayerDropper(this, DropperType.Player);
     dnd.setDefaultActions(DnDConstants.ACTION_MOVE);
     frame.setDropTarget(dnd);
-    
-    /*SDrop drop = new SDrop(PARENT);
-    dnd_mid = new DnDMidListener();
-    dnd_sf = new DnDSfListener();
-    drop.addDropListener(dnd_mid);
-    drop.addDropListener(dnd_sf);*/
     
     if (is_newbie) {
         popup = "Welcome! New user\nconfig has been created.";
@@ -194,10 +187,6 @@ void draw() {
     
     if (dnd.draggedKind != "") player.custom_info_msg = "OK! (" + dnd.draggedKind + ")";
     else player.custom_info_msg = "";
-    
-    /*if (dnd_mid.draggedOnto) player.custom_info_msg = "OK! (Audio file)";
-    else if (dnd_sf.draggedOnto) player.custom_info_msg = "OK! (MIDI Soundfont)";
-    else player.custom_info_msg = "";*/
 }
 
 
@@ -305,24 +294,6 @@ void setup_buttons() {
 }
 
 
-void setup_media_keys() {
-    /*ui.showInfoDialog("Global media keys have been enabled.\nPlease follow this wizard to assign the correct keys.", "Setting up media keys");
-    mk_setup = "play";
-    ui.showInfoDialog("PRESS PLAY KEY NOW, then click OK.\nDon't worry if the PLAY and PAUSE is the same key for you.", "Setting up media keys");
-    mk_setup = "pause";
-    ui.showInfoDialog("PRESS PAUSE KEY NOW, then click OK.\nDon't worry if the PLAY and PAUSE is the same key for you.", "Setting up media keys");
-    mk_setup = "back";
-    ui.showInfoDialog("PRESS BACK/PREVIOUS SONG KEY NOW, then click OK.", "Setting up media keys");
-    mk_setup = "forward";
-    ui.showInfoDialog("PRESS FORWARD/NEXT SONG KEY NOW, then click OK.", "Setting up media keys");
-    mk_setup = "stop";
-    ui.showInfoDialog("PRESS STOP KEY NOW, then click OK.", "Setting up media keys");
-    
-    ui.showInfoDialog("Done. This will apply after a program restart.", "Finished setting");
-    mk_setup = "";*/
-}
-
-
 void request_media_buttons_refresh() {
     if (player == null) return;
     
@@ -385,8 +356,8 @@ void toggle_playlist_win() {
 void toggle_expanded() {
     expanded = !expanded;
     windowResize(expanded ? 980 : 724, 420);
-    popup = "Window size changed";
-    popup_time = 120;
+    /*popup = "Window size changed";
+    popup_time = 120;*/
 }
 
 
@@ -564,7 +535,8 @@ void mouseReleased() {
         }
         
         else if(media_buttons.collided("Replay")) {
-            player.reload_curr_file(false);
+            if (key_control) player.reload_prev_file();
+            else player.reload_curr_file(false);
         }
         
         else if(setting_buttons.collided("Config")) {
@@ -643,58 +615,6 @@ void mouseMoved() {
     else cursor(ARROW);
 }
 
-
-// this doesn't stand for dungeons and dragons
-/*
-class DnDMidListener extends DropListener {
-    boolean draggedOnto = false;
-    int PADDING = 64;
-    
-    DnDMidListener() {
-        setTargetRect(PADDING, PADDING, width-PADDING*2, height-PADDING*2);
-    }
-    
-    void dropEnter() {
-        draggedOnto = true;
-    }
-    
-    void dropLeave() {
-        draggedOnto = false;
-    }
-    
-    void dropEvent(DropEvent e) {
-        cursor(WAIT);
-        if (try_play_file(e.file())) {
-            media_buttons.get_button("Pause").set_pressed(false);
-        }
-        cursor(ARROW);
-    }
-}
-
-
-class DnDSfListener extends DropListener {
-    boolean draggedOnto = false;
-    int PADDING = 64;
-    
-    DnDSfListener() {
-        setTargetRect(width-138, 8, 106, 48);
-    }
-    
-    void dropEnter() {
-        draggedOnto = true;
-    }
-    
-    void dropLeave() {
-        draggedOnto = false;
-    }
-    
-    void dropEvent(DropEvent e) {
-        cursor(WAIT);
-        try_load_sf(e.file());
-        cursor(ARROW);
-    }
-}
-*/
 
 enum DropperType {
     Player, Playlist
@@ -777,7 +697,8 @@ class PlayerDropper extends DropTarget {
                         }
                     }
                     
-                    else if (file_is_extension(f, sf_extensions) && try_load_sf(f)) {
+                    else if (file_is_extension(f, sf_extensions)) {
+                        try_load_sf(f);
                     }
                     
                     else {

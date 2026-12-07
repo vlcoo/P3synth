@@ -1,4 +1,4 @@
-java.util.List mid_extensions = Arrays.asList("mid", "midi");
+java.util.List mid_extensions = Arrays.asList("mid", "midi", "kar");
 java.util.List sf_extensions = Arrays.asList("sf2", "dls");
 
 
@@ -257,5 +257,18 @@ File save_sequence_to_file(Sequence sequence) {
         ex.printStackTrace();
     }
     return f;
+}
+
+
+String exception_to_human(Exception e) {
+    return e.getClass().getSimpleName().replace("Exception", "").replaceAll(
+        // https://stackoverflow.com/a/2560017 thank you
+        String.format("%s|%s|%s",
+            "(?<=[A-Z])(?=[A-Z][a-z])",
+            "(?<=[^A-Z])(?=[A-Z])",
+            "(?<=[A-Za-z])(?=[^A-Za-z])"
+        ),
+        " "
+    );
 }
         
