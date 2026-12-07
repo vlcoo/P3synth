@@ -442,10 +442,13 @@ class PlayerDisplay {
         }
         else {
             if (parent.custom_info_msg.equals("")) {
-                label_filename = java.nio.file.Paths.get(parent.curr_filename)
-                    .getFileName().toString().replaceFirst("[.][^.]+$", "");
-                    // what a mess... but it works
-                label_filename = check_and_shrink_string(label_filename, 70, true);
+                if (player.curr_filepath.equals("") || player.playing_state == -1) label_filename = DEFAULT_STOPPED_MSG;
+                else {
+                    label_filename = java.nio.file.Paths.get(parent.curr_filepath)
+                        .getFileName().toString().replaceFirst("[.][^.]+$", "");
+                        // what a mess... but it works
+                    label_filename = check_and_shrink_string(label_filename, 70, true);
+                }
             }
             else label_filename = parent.custom_info_msg;
         }

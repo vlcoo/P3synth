@@ -333,7 +333,7 @@ public class PlaylistModule extends PApplet {
                 else {
                     chooser.setFileFilter(new FileNameExtensionFilter("Playlist files", "m3u"));
                     if (chooser.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
-                       String msg = save_as_m3u(chooser.getSelectedFile(), JOptionPane.showInputDialog("Playlist title?"));
+                       String msg = save_as_m3u(chooser.getSelectedFile(), JOptionPane.showInputDialog(frame, "Playlist title?"));
                         if (!msg.equals("")) popup = "Can't save!\n" + msg;
                     }
                 }
@@ -342,8 +342,10 @@ public class PlaylistModule extends PApplet {
             else if (buttons_bottom.collided("Load", this)) {
                 chooser.setFileFilter(new FileNameExtensionFilter("Playlist files", "m3u"));
                 if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                    this.cursor(WAIT);
                     String msg = load_m3u(chooser.getSelectedFile());
                     if (!msg.equals("")) popup = "Can't load!\n" + msg;
+                    this.cursor(ARROW);
                 }
             }
             
@@ -400,6 +402,7 @@ public class PlaylistModule extends PApplet {
         if (file.isDirectory()) {
             int prev_item_count = items.size();
             album_title = "";
+            popup = "Adding files...";
             ArrayList<PlaylistItem> aux = create_playlist_from_folder(prefs.getBoolean("recursive folder", false), file);
             
             if (!aux.isEmpty()) {
@@ -413,6 +416,7 @@ public class PlaylistModule extends PApplet {
                     items.addAll(aux);
                 }
                 if (prev_item_count == 0 || replace_playlist_folder) set_current_item(0);
+                popup = "";
             }
             else popup = "Folder had no valid MIDI files.";
         }
@@ -430,9 +434,11 @@ public class PlaylistModule extends PApplet {
     
     void try_add_files(List<File> files) {
         int prev_item_count = items.size();
+        popup = "Adding files...";
         for (var file : files) {
             try_add_file(file, true);
         }
+        popup = "";
         if (items.size() == prev_item_count) popup = "None of the files were valid MIDIs.";
     }
     
@@ -484,12 +490,15 @@ public class PlaylistModule extends PApplet {
             String path = out.getAbsolutePath();
             if (!path.toLowerCase().endsWith(".m3u")) path += ".m3u";
             FileWriter writer = new FileWriter(path);
-            if (!title.equals("")) writer.write("#EXTM3U\n#EXTALB:" + title + "\n");
+            writer.write("#EXTM3U\n");    
+            if (!title.equals("")) writer.write("#EXTALB:" + title + "\n");
             album_title = title;
             for (PlaylistItem item : items) {
                 writer.write(item.file.getAbsolutePath() + "\n");
             }
             writer.close();
+            popup = "Playlist saved";
+            popup_time = 120;
         }
         catch (IOException ioe) {
             return "IOException!";
@@ -502,34 +511,24 @@ public class PlaylistModule extends PApplet {
     String load_m3u(File in) {
         album_title = "";
         if (in == null) return "";
-        ArrayList<PlaylistItem> aux = new ArrayList<>();
+        List<File> files = new ArrayList<>();
         
         try {
             BufferedReader reader = new BufferedReader(new FileReader(in.getAbsolutePath()));
             String l = reader.readLine();
-            boolean expecting_extm3u = false;
             
             while (l != null) {
-                if (l.equals("#EXTM3U")) {
-                    expecting_extm3u = true;
-                    l = reader.readLine();
-                    continue;
-                }
-                
-                if (expecting_extm3u && l.startsWith("#EXTALB:")) {
+                if (l.startsWith("#EXTALB:")) {
                     album_title = l.split(":", 2)[1];
                     l = reader.readLine();
                     continue;
                 }
                 
                 try { Paths.get(l); }
-                catch (InvalidPathException | NullPointerException pex) { break; }
+                catch (InvalidPathException | NullPointerException pex) { continue; }
                 
                 File f = new File(l);
-                if (f.exists() && is_valid_midi(f)) {
-                    if (f.isDirectory()) aux.addAll(create_playlist_from_folder(false, f));
-                    else if (f.isFile()) aux.add(new PlaylistItem(f));
-                }
+                if (f.exists() && file_is_extension(f, mid_extensions)) files.add(f);
                 
                 l = reader.readLine();
             }
@@ -540,10 +539,8 @@ public class PlaylistModule extends PApplet {
             return "IOException!";
         }
         
-        if (aux.isEmpty()) return "Playlist had no valid MIDI files.";
-        
-        items = aux;
-        set_shuffle(shuffled);
+        if (files.isEmpty()) return "Playlist had no MIDI files.";
+        try_add_files(files);
         return "";
     }
 }
