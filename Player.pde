@@ -682,7 +682,7 @@ class Player {
                 mid_scale = data[data.length - 1];
                 if (mid_scale == 0) mid_rootnote = major_rootnotes[data[0] + 7];
                 else if (mid_scale == 1) mid_rootnote = minor_rootnotes[data[0] + 7];
-                metadata_map.put("Key signature", NOTE_NAMES[mid_rootnote] + " " + (mid_scale == 0 ? "major" : "minor"));
+                metadata_map.put("Key signature", note_names[mid_rootnote] + " " + (mid_scale == 0 ? "major" : "minor"));
                 return;
             }
             

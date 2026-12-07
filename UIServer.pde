@@ -76,7 +76,7 @@ abstract class ChannelDisplay {
             if (notecode < 0) label_note = "-";
             else {
                 int octave = int(notecode / 12) + 1;
-                label_note = NOTE_NAMES[notecode % 12] + octave;
+                label_note = note_names[notecode % 12] + octave;
                 if (win_labs != null && win_labs.altered_values()) label_note += "?";
             }
         }
