@@ -85,8 +85,8 @@ void retrieve_control_memory() {
 
 
 void open_config_dialog() {
-    popup = "NOT IMPLEMENTED";
-    popup_time = 120;
+    side_menu = "settings";
+    set_expanded(true);
     
     /*if (dialog_settings != null) dialog_settings.close();
     

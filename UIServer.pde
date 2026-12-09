@@ -535,6 +535,12 @@ class PlayerDisplay {
                 b_loop.set_pressed(!b_loop.pressed);
             }
             
+            if (b_metadata.collided() && !dragged) {
+                //ui.showTableImmutable(parent.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Metadata in file " + parent.curr_filename);
+                side_menu = "metadata";
+                set_expanded(true);
+            }
+            
             if (parent.playing_state == -1) return;
             
             if (collided_posbar()) {
@@ -556,12 +562,6 @@ class PlayerDisplay {
                     else if (handle_no == 1) parent.seq.setLoopEndPoint(new_pos_snapped);
                 }
                 catch (IllegalArgumentException iae) { }
-            }
-            
-            if (b_metadata.collided() && !dragged) {
-                //ui.showTableImmutable(parent.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Metadata in file " + parent.curr_filename);
-                popup = "NOT IMPLEMENTED";
-                popup_time = 120;
             }
             
             if (win_plist != null && !dragged) {

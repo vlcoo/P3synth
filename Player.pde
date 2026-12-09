@@ -481,6 +481,8 @@ class Player {
         metadata_map.put("SF Name", n);
         metadata_map.put("SF Description", d);
         metadata_map.put("SF Vendor", v);
+        
+        if (side_menu == "metadata") scroll_target = 0;
     }
     
     

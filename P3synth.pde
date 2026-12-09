@@ -75,7 +75,6 @@ void setup() {
     t = new ThemeEngine();
     surface.setTitle("P3synth");
     frame = ( (PSurfaceAWT.SmoothCanvas)surface.getNative() ).getFrame();
-    // frame.setSize(new Dimension(724, 460));
     //frame.setSize(new Dimension(724, 460));
     frame_height = frame.getSize().height;
     frame.addWindowListener(new java.awt.event.WindowAdapter() {
@@ -94,6 +93,7 @@ void setup() {
     chooser = new JFileChooser();
     
     player = new Player();
+    setup_side_menu();
     dnd = new PlayerDropper(this, DropperType.Player);
     dnd.setDefaultActions(DnDConstants.ACTION_MOVE);
     frame.setDropTarget(dnd);
@@ -188,6 +188,9 @@ void draw() {
     
     if (dnd.draggedKind != "") player.custom_info_msg = "OK! (" + dnd.draggedKind + ")";
     else player.custom_info_msg = "";
+    
+    // SIDE MENU
+    if (expanded) draw_side_menu();
 }
 
 
@@ -354,9 +357,10 @@ void toggle_playlist_win() {
 }
 
 
-void toggle_expanded() {
-    expanded = !expanded;
-    windowResize(expanded ? 980 : 724, 420);
+void set_expanded(boolean how) {
+    expanded = how;
+    windowResize(expanded ? 1012 : 724, 420);
+    scroll_target = 0;
     /*popup = "Window size changed";
     popup_time = 120;*/
 }
@@ -378,7 +382,7 @@ void keyPressed() {
     }
     
     if (keyCode == 120) {        // F9
-        toggle_expanded();
+        set_expanded(!expanded);
     }
     
     if (key == ' ') {
@@ -408,8 +412,8 @@ void keyPressed() {
     
     else if (key == 'm') {
         //ui.showTableImmutable(player.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Files' metadata");
-        popup = "NOT IMPLEMENTED";
-        popup_time = 120;
+        side_menu = "metadata";
+        set_expanded(true);
     }
     
     else if (key == 'n') {
@@ -418,8 +422,8 @@ void keyPressed() {
             "These are lyrics, comments, or other text in the MIDI file.",
             "Meta message history", player.history_text_messages
         );*/
-        popup = "NOT IMPLEMENTED";
-        popup_time = 120;
+        side_menu = "messages";
+        set_expanded(true);
     }
     
     else if (key == 's') {
@@ -510,6 +514,7 @@ void mousePressed() {
     if (player.disp.b_metadata.collided()) curr_mid_pressed = player.disp.b_metadata;
     else if (player.disp.b_prev.collided()) curr_mid_pressed = player.disp.b_prev;
     else if (player.disp.b_next.collided()) curr_mid_pressed = player.disp.b_next;
+    else if (b_collapse.collided()) curr_mid_pressed = b_collapse;
     
     if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
 }
@@ -554,8 +559,8 @@ void mouseReleased() {
                 "These are lyrics, comments, or other text in the MIDI file.",
                 "Meta message history", player.history_text_messages
             );*/
-            popup = "NOT IMPLEMENTED";
-            popup_time = 120;
+            side_menu = "messages";
+            set_expanded(true);
         }
         
         else if(setting_buttons.collided("Update")) {
@@ -597,6 +602,7 @@ void mouseReleased() {
     
     player.disp.check_buttons(mouseButton);
     player.check_chan_disp_buttons(mouseButton);   // check for any presses on the channel display
+    check_side_menu_buttons(mouseButton);
 }
 
 
@@ -614,6 +620,13 @@ void mouseMoved() {
         player.disp.collided_posbar()
     ) cursor(HAND);
     else cursor(ARROW);
+}
+
+
+public void mouseWheel(MouseEvent e) {
+    if (!menus_need_scrolling.contains(side_menu)) return;
+    if (scroll_length <= 388) return;
+    scroll_target = constrain(scroll_target + e.getCount() * 28, 0, scroll_length - 388);
 }
 
 
