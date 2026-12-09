@@ -62,13 +62,12 @@ void settings() {
     
     size(724, 420);
     
-    // i think this only works on windows lol
-    Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+    /*Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
         @Override
         public void uncaughtException(Thread t, Throwable e) {
-            //ui.showException("Please restart P3synth.", "An error occured", new Exception(e));
+            ui.showException("Please restart P3synth.", "An error occured", new Exception(e));
         }
-    });
+    });*/
 }
 
 
@@ -77,6 +76,7 @@ void setup() {
     surface.setTitle("P3synth");
     frame = ( (PSurfaceAWT.SmoothCanvas)surface.getNative() ).getFrame();
     // frame.setSize(new Dimension(724, 460));
+    //frame.setSize(new Dimension(724, 460));
     frame_height = frame.getSize().height;
     frame.addWindowListener(new java.awt.event.WindowAdapter() {
         public void windowClosing(java.awt.event.WindowEvent windowEvent) {
@@ -86,8 +86,9 @@ void setup() {
     });
     
     setup_images();
-    setup_buttons();
     setup_config();
+    background(t.theme[2]);
+    setup_buttons();
     setup_fonts();
     setup_alt_resources();
     chooser = new JFileChooser();
@@ -176,7 +177,7 @@ void draw() {
         rect(pX + 8, pY + 8, 320, 50);
         fill(t.theme[2], alpha);
         stroke(t.theme[1], alpha);
-        strokeWeight(2);
+        strokeWeight(3);
         rect(pX, pY, 320, 50);
         fill(t.theme[0], alpha);
         textFont(fonts[2]);
@@ -434,7 +435,7 @@ void keyPressed() {
         
     }
     
-    else if (keyCode == 113) {
+    else if (keyCode == 113) {        // F2
         open_config_dialog();
     }
     
@@ -761,4 +762,12 @@ boolean try_load_sf(File selection) {
 void try_play_from_args(String sf, String mid) {
     if (!sf.equals("")) try_load_sf(new File(sf));
     try_play_file(new File(mid));
+}
+
+
+long d = System.currentTimeMillis();
+void d(String title) {
+    var dt = (System.currentTimeMillis() - d);
+    d = System.currentTimeMillis();
+    println(title + "\t· · ·\t" + dt + "ms");
 }

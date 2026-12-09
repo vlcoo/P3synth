@@ -23,7 +23,6 @@ public class PlaylistModule extends PApplet {
     String custom_msg = "";
     String album_title = "";
     
-    final float SCROLL_LERP_QUICKNESS = 0.5; 
     float scroll_offset_target = 0;
     float scroll_offset = 0;
     
@@ -136,8 +135,8 @@ public class PlaylistModule extends PApplet {
                 float scrollbar_height = (how_many_fit / items.size() * (this.height-92));
                 float scrollbar_y = constrain(map(scroll_offset, 0.0, items.size() - how_many_fit, 46, this.height-46-scrollbar_height), 46, this.height-46-scrollbar_height);
                 noStroke();
-                this.fill(t.theme[1]);
-                this.rect(this.width - 8, scrollbar_y, 3, scrollbar_height);
+                this.fill(t.theme[0]);
+                this.rect(this.width - 8, scrollbar_y, 2, scrollbar_height);
             }
         }
         

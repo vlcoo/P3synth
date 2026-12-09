@@ -39,7 +39,7 @@ void setup_config() {
     snap_pos_mult = p.equals("Yes (fine)") ? 2 : p.equals("Yes (coarse)") ? 4 : 0;
     replace_playlist_folder = prefs.getBoolean("replace playlist", true);
     
-    var note_name_kind = prefs.get("note name kind", "solfege");
+    var note_name_kind = prefs.get("note name kind", "letter");
     var note_accidental_kind = prefs.get("note accidental kind", "sharp");
     switch (note_name_kind + " " + note_accidental_kind) {
         default:

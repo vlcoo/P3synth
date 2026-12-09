@@ -55,14 +55,16 @@ class Player {
         create_display(0, 318);
         
         set_seq_synth(prefs.getBoolean("remember", true) ? prefs.getBoolean("remember synth", true) : true);
-        if (win_plist == null) {
+        /*if (win_plist == null) {
             seq.setLoopCount(-1);
             disp.b_loop.set_pressed(true);
         }
         else {
             seq.setLoopCount(0);
             disp.b_loop.set_pressed(false);
-        }
+        }*/
+        seq.setLoopCount(0);
+        disp.b_loop.set_pressed(false);
         if (system_synth) load_soundfont(new File(prefs.get("sf path", "")), false);
     }
     
@@ -194,7 +196,7 @@ class Player {
             return exception_to_human(ioe);
         }
         
-        metadata_map.put("Song tempo", Integer.toString(floor(seq.getTempoInBPM())) + " BPM");
+        metadata_map.put("Tempo", Integer.toString(floor(seq.getTempoInBPM())) + " BPM");
         
         for (Track track : mid.getTracks()) {
             for (int i = 0; i < track.size(); i++) {
@@ -315,8 +317,11 @@ class Player {
         int playing_state_before = playing_state;
         String prev_filepath = curr_filepath;
         int prev_ticks = seq == null ? 0 : int(seq.getTickPosition());
-        long[] prev_looppoints = null;
-        if (seq != null) prev_looppoints = new long[] {seq.getLoopStartPoint(), seq.getLoopEndPoint()};
+        long[] prev_looppoints = new long[2];
+        if (seq != null) {
+            prev_looppoints[0] = seq.getLoopStartPoint();
+            prev_looppoints[1] = seq.getLoopEndPoint();
+        }
         set_playing_state(-1);
         
         try {
@@ -335,7 +340,7 @@ class Player {
             transmitter.setReceiver(event_listener);
             
             system_synth = is_system;
-            new Sound(PARENT).volume(is_system ? 0 : OVERALL_VOL);
+            Sound.volume(is_system ? 0 : OVERALL_VOL);
         }
         catch (MidiUnavailableException mue) {
             println("Midi device unavailable!");
@@ -502,12 +507,12 @@ class Player {
     
     String[][] get_metadata_table() {
         if (metadata_map == null) return null;
-        int size = metadata_map.size() - (system_synth ? 0 : 3);
+        int size = max(0, metadata_map.size() - (system_synth ? 0 : 3));
         String[][] t = new String[size][2];
         
         int i = 0;
         for (Entry e : metadata_map.entrySet()) {
-            if (e.getValue() == null ||((String) e.getValue()).equals("")) continue;
+            if (e.getKey() == null || e.getValue() == null || ((String) e.getValue()).equals("")) continue;
             if (!system_synth && (((String) e.getKey()).contains("SF"))) continue;
             
             t[i] = new String[] {(String) e.getKey(), (String) e.getValue()};
@@ -651,14 +656,14 @@ class Player {
             
             else if (type == 3) {        // Track name
                 metadata_map.put(
-                    num_tracks == 1 ? "Sequence title" : 
-                    "Track " + meta_curr_track + " name",
+                    num_tracks == 1 ? "Title" : 
+                    "Track " + meta_curr_track,
                 bytes_to_text(data));
                 meta_curr_track++;
             }
             
             else if (type == 4) {        // Instrument name
-                metadata_map.put("Ch. " + (meta_channel_prefix+1) + "'s instrument", bytes_to_text(data));
+                metadata_map.put("Channel " + (meta_channel_prefix+1), bytes_to_text(data));
             }
             
             else if (type == 1 || type == 5 || type == 6 || type == 7) {        // Lyrics or text
@@ -669,7 +674,8 @@ class Player {
                 }
                 if (!text.equals("")) {
                     last_text_message = text;
-                    history_text_messages += text + "\n";
+                    history_text_messages = history_text_messages + "\n" + text;
+                    //history_text_messages = cut_to_n_lines(history_text_messages, 31, true);
                     //dialog_meta_msgs.addToLargeMessage(text);
                 }
             }
@@ -682,7 +688,7 @@ class Player {
                 mid_scale = data[data.length - 1];
                 if (mid_scale == 0) mid_rootnote = major_rootnotes[data[0] + 7];
                 else if (mid_scale == 1) mid_rootnote = minor_rootnotes[data[0] + 7];
-                metadata_map.put("Key signature", note_names[mid_rootnote] + " " + (mid_scale == 0 ? "major" : "minor"));
+                metadata_map.put("Key", note_names[mid_rootnote] + " " + (mid_scale == 0 ? "major" : "minor"));
                 return;
             }
             

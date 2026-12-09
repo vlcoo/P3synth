@@ -4,6 +4,8 @@ enum ChannelDisplayTypes {
     VUWindows, VerticalBars
 }
 
+final float SCROLL_LERP_QUICKNESS = 0.5; 
+
 
 abstract class ChannelDisplay {
     int x, y;
@@ -653,7 +655,7 @@ class PlayerDisplay {
             textFont(fonts[0]);
             textAlign(CENTER, TOP);
             text(
-                "• Soundfont load •\n" + 
+                "• Soundfont •\n" + 
                 (parent.system_synth ? ("Java synth:\n" + player.sf_filename) : "\nOsc synth"),
                 644, 16
             );

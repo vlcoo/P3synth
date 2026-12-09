@@ -269,4 +269,28 @@ String exception_to_human(Exception e) {
         " "
     );
 }
+
+
+String cut_to_n_lines(String s, int n, boolean reverse) {
+    var lines = s.split("\n");
+    var so = "";
+    if (reverse) for (int i = n; i >= 0; i--) so = lines[i] + "\n" + so;
+    else for (int i = 0; i < n; i++) so = so + "\n" + lines[i];
+    return so;
+}
+
+
+String wrap_line(String s, int n) {
+    var so = "";
+    var ii = 0;
+    for (int i = 0; i < s.length(); i++) {
+        if (ii == n) {
+            ii = 0;
+            so += "\n ";
+        }
+        so += s.charAt(i);
+        ii++;
+    }
+    return so;
+}
         
