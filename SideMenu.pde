@@ -1,9 +1,13 @@
+final int GAP_MULTI = 54;
+
 String side_menu = "metadata";
-Button b_collapse;
+Button b_collapse, b_browse_p_soundfont, b_check_autoload, b_check_recursive;
 float scroll = 0;
 float scroll_target = 0;
 float scroll_length = 0;
 java.util.List menus_need_scrolling = Arrays.asList("metadata", "settings");
+
+ButtonToolbar buttons_theme, buttons_visualizer, buttons_decay, buttons_time1, buttons_time2, buttons_notes1, buttons_notes2;
 
 
 void setup_side_menu() {
@@ -11,16 +15,81 @@ void setup_side_menu() {
     b_collapse.w = 15;
     b_collapse.h = 15;
     b_collapse.shortcut = "F9";
+    
+    buttons_theme = new ButtonToolbar(738, 46 + (0*GAP_MULTI) - int(scroll), 1, 0, new Button[] {
+        new Button("ink-blue", "Fresh Blue", true),
+        new Button("ink-red", "Hot Red", true), 
+        new Button("ink-green", "Crisp Green", true), 
+        new Button("ink-yellow", "Summer Yellow", true), 
+        new Button("ink-peach", "GX Peach", true), 
+        new Button("ink-gray", "Metallic Grayscale", true), 
+        new Button("ink-gradient1", "Sick Gradient", true)
+    });
+    buttons_theme.set_all_sizes(22, 22);
+    buttons_visualizer = new ButtonToolbar(738, 46 + (1*GAP_MULTI) - int(scroll), 1, 0, new Button[] {
+        new Button("viz-vu", "VUWindows"), 
+        new Button("viz-bars", "VerticalBars"),
+    });
+    buttons_decay = new ButtonToolbar(876, 46 + (1*GAP_MULTI) - int(scroll), 1, 0, new Button[] {
+        new Button("decay-slow", "Slow"), 
+        new Button("decay-mid", "Smooth"),
+        new Button("decay-fast", "Instant"),
+    });
+    buttons_time1 = new ButtonToolbar(738, 46 + (2*GAP_MULTI) - int(scroll), 1, 0, new Button[] {
+        new Button("", "m:ss"), 
+        new Button("", "ticks"),
+    });
+    buttons_time1.set_all_sizes(46, 19);
+    buttons_time1.set_all_inner(true);
+    buttons_time2 = new ButtonToolbar(876, 46 + (2*GAP_MULTI) - int(scroll), 1, 0, new Button[] {
+        new Button("", "Elapse"), 
+        new Button("", "Remain"),
+    });
+    buttons_time2.set_all_sizes(46, 19);
+    buttons_time2.set_all_inner(true);
+    buttons_notes1 = new ButtonToolbar(738, 46 + (3*GAP_MULTI) - int(scroll), 1, 0, new Button[] {
+        new Button("", "Letter"), 
+        new Button("", "Sol-fa"),
+    });
+    buttons_notes1.set_all_sizes(46, 19);
+    buttons_notes1.set_all_inner(true);
+    buttons_notes2 = new ButtonToolbar(876, 46 + (3*GAP_MULTI) - int(scroll), 1, 0, new Button[] {
+        new Button("", "Sharp"), 
+        new Button("", "Flat"),
+    });
+    buttons_notes2.set_all_sizes(46, 19);
+    buttons_notes2.set_all_inner(true);
+    b_browse_p_soundfont = new Button(738, 46 + (4*GAP_MULTI) - int(scroll), "file", "Browse default SF");
+    b_browse_p_soundfont.w = 22;
+    b_browse_p_soundfont.h = 22;
+    b_check_autoload = new Button(738, 46 + (5*GAP_MULTI) - int(scroll), "check", "Autoload SF");
+    b_check_autoload.w = 22;
+    b_check_autoload.h = 22;
+    b_check_recursive = new Button(738, 46 + (6*GAP_MULTI) - int(scroll), "check", "Add folder recursively");
+    b_check_recursive.w = 22;
+    b_check_recursive.h = 22;
 }
 
 
 void draw_side_menu() {
     float scroll_lerp_diff = scroll_target - scroll;
-    if (scroll_lerp_diff > SCROLL_LERP_QUICKNESS/2) {
-        scroll += SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
-    }
-    else if (scroll_lerp_diff < -SCROLL_LERP_QUICKNESS/2) {
-        scroll -= SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
+    if (scroll_lerp_diff != 0) {
+        buttons_theme.set_pos(738, 46 + (0*GAP_MULTI) - int(scroll));
+        buttons_visualizer.set_pos(738, 46 + (1*GAP_MULTI) - int(scroll));
+        buttons_decay.set_pos(876, 46 + (1*GAP_MULTI) - int(scroll));
+        buttons_time1.set_pos(738, 46 + (2*GAP_MULTI) - int(scroll));
+        buttons_time2.set_pos(876, 46 + (2*GAP_MULTI) - int(scroll));
+        buttons_notes1.set_pos(738, 46 + (3*GAP_MULTI) - int(scroll));
+        buttons_notes2.set_pos(876, 46 + (3*GAP_MULTI) - int(scroll));
+        b_browse_p_soundfont.redraw_at_pos(738, 46 + (4*GAP_MULTI) - int(scroll));
+        b_check_autoload.redraw_at_pos(738, 46 + (5*GAP_MULTI) - int(scroll));
+        b_check_recursive.redraw_at_pos(738, 46 + (6*GAP_MULTI) - int(scroll));
+        if (scroll_lerp_diff > SCROLL_LERP_QUICKNESS/2) {
+            scroll += SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
+        }
+        else if (scroll_lerp_diff < -SCROLL_LERP_QUICKNESS/2) {
+            scroll -= SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
+        }
     }
     
     var title = "";
@@ -36,8 +105,29 @@ void draw_side_menu() {
     case "settings":
         textAlign(LEFT, TOP);
         title = "Settings";
-        textFont(fonts[1]);
-        text("sorry nothing", 720, 28);
+        textFont(fonts[2]);
+        text("Theme", 722, 32 + (0*GAP_MULTI) - scroll);
+        text("Viz style", 722, 32 + (1*GAP_MULTI) - scroll);
+        text("Meter decay rate", 860, 32 + (1*GAP_MULTI) - scroll);
+        text("Time unit", 722, 32 + (2*GAP_MULTI) - scroll);
+        text("Time display", 860, 32 + (2*GAP_MULTI) - scroll);
+        text("Note names", 722, 32 + (3*GAP_MULTI) - scroll);
+        text("Note accidentals", 860, 32 + (3*GAP_MULTI) - scroll);
+        text("Default soundfont", 722, 32 + (4*GAP_MULTI) - scroll);
+        text("Autoload SF with same name as MIDI", 722, 32 + (5*GAP_MULTI) - scroll);
+        text("Adding folder to queue is recursive", 722, 32 + (6*GAP_MULTI) - scroll);
+        textFont(fonts[0]);
+        text(p_default_soundfont, 766, 48 + (4*GAP_MULTI) - scroll, 260, 24);
+        buttons_theme.redraw();
+        buttons_visualizer.redraw();
+        buttons_decay.redraw();
+        buttons_time1.redraw();
+        buttons_time2.redraw();
+        buttons_notes1.redraw();
+        buttons_notes2.redraw();
+        b_browse_p_soundfont.redraw();
+        b_check_autoload.redraw();
+        b_check_recursive.redraw();
         scroll_length = 0;
         break;
     
@@ -110,5 +200,41 @@ void check_side_menu_buttons(int mButton) {
         if (b_collapse.collided() && expanded) {
             set_expanded(false);
         }
+        if (b_browse_p_soundfont.collided()) {
+            chooser.setFileFilter(new FileNameExtensionFilter("Instrument patch files", "sf2", "dls"));
+            if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+               save_p("sf path", chooser.getSelectedFile().getPath());
+            }
+        }
+        if (b_check_autoload.collided()) save_p("autoload sf", !p_autoload_sf);
+        if (b_check_recursive.collided()) save_p("recursive folder", !p_recursive_folder);
+        
+        var setting_b = buttons_theme.get_collided();
+        if (setting_b != null) save_p("theme", setting_b.label);
+        setting_b = buttons_visualizer.get_collided();
+        if (setting_b != null && !setting_b.label.equals(p_visualizer)) save_p("viz style v2", setting_b.label);
+        setting_b = buttons_decay.get_collided();
+        if (setting_b != null) save_p("meter decay", setting_b.label);
+        setting_b = buttons_time1.get_collided();
+        if (setting_b != null) save_p("ticks timer", setting_b.label == "ticks");
+        setting_b = buttons_time2.get_collided();
+        if (setting_b != null) save_p("remaining timer", setting_b.label == "Remain");
+        setting_b = buttons_notes1.get_collided();
+        if (setting_b != null) save_p("note name kind", setting_b.label);
+        setting_b = buttons_notes2.get_collided();
+        if (setting_b != null) save_p("note accidental kind", setting_b.label);
     }
+}
+
+
+void update_settings_buttons() {
+    buttons_theme.toggle_one_button(p_theme);
+    buttons_visualizer.toggle_one_button(p_visualizer);
+    buttons_decay.toggle_one_button(p_decay_rate);
+    buttons_time1.toggle_one_button(p_ticks_instead_of_minsec ? "ticks" : "m:ss");
+    buttons_time2.toggle_one_button(p_remaining_instead_of_elapsed ? "Remain" : "Elapse");
+    buttons_notes1.toggle_one_button(p_note_name);
+    buttons_notes2.toggle_one_button(p_note_accidental);
+    b_check_autoload.set_pressed(p_autoload_sf);
+    b_check_recursive.set_pressed(p_recursive_folder);
 }

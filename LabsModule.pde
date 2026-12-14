@@ -208,7 +208,7 @@ public class LabsModule extends PApplet {
         if (curr_knob != null && mouseButton == LEFT) {
             //this.cursor(MOVE);
             if ((curr_knob == k_rt_adsr || curr_knob == k_rt_adsr) && player.system_synth) return;
-            curr_knob.value = constrain(map(this.mouseY, starting_knob_mouse_Ypos + knob_sensitivity, starting_knob_mouse_Ypos - knob_sensitivity, starting_knob_value - 1.0, starting_knob_value + 1.0), curr_knob.lower_bound, curr_knob.upper_bound);
+            curr_knob.value = constrain(map(this.mouseY, starting_knob_mouse_Ypos + 40, starting_knob_mouse_Ypos - 40, starting_knob_value - 1.0, starting_knob_value + 1.0), curr_knob.lower_bound, curr_knob.upper_bound);
         }
         //else this.cursor(ARROW);
         

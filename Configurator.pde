@@ -1,73 +1,65 @@
 import java.util.prefs.Preferences;
 
 Preferences prefs;
-int snap_loop_mult = 0;
-int snap_pos_mult = 0;
-int knob_sensitivity = 40;
-boolean remaining_instead_of_elapsed = false;
-boolean ticks_instead_of_minsec = false;
 ChannelDisplayTypes channel_disp_type;
-HashMap<String, Integer> media_keys = new HashMap<>();
-String mk_setup = "";
-boolean replace_playlist_folder = true;
 String[] note_names;
+
+String p_theme, p_visualizer, p_decay_rate, p_default_soundfont, p_discord_activity, p_note_name, p_note_accidental;
+boolean p_autoload_sf, p_remaining_instead_of_elapsed, p_ticks_instead_of_minsec, p_recursive_folder;
 
 
 void setup_config() {
     prefs = Preferences.userRoot().node("com.vlcoo.p3synth");
     
     is_newbie = prefs.getBoolean("new user", true);
-    if (prefs.getBoolean("low framerate", false)) frameRate(30);
-    else frameRate(75);
-    t.set_theme(prefs.get("theme", "Fresh Blue"));
+    p_theme = prefs.get("theme", "Fresh Blue");
+    p_visualizer = prefs.get("viz style v2", "VUWindows");
+    p_decay_rate = prefs.get("meter decay", "Slow");
+    p_default_soundfont = prefs.get("sf path", "");
+    p_discord_activity = prefs.get("discord rpc", "No");
+    p_note_name = prefs.get("note name kind", "Letter");
+    p_note_accidental = prefs.get("note accidental kind", "Sharp");
+    p_autoload_sf = prefs.getBoolean("autoload sf", true);
+    p_remaining_instead_of_elapsed = prefs.getBoolean("remaining timer", false);
+    p_ticks_instead_of_minsec = prefs.getBoolean("ticks timer", false);
+    p_recursive_folder = prefs.getBoolean("recursive folder", false);
+    
+    t.set_theme(p_theme);
     
     try {
-        channel_disp_type = ChannelDisplayTypes.valueOf(prefs.get("viz style v2", "VUWindows"));
+        channel_disp_type = ChannelDisplayTypes.valueOf(p_visualizer);
     }
     catch (IllegalArgumentException iae) {
         println("P3synth warning: an invalid visualizer was found in user's settings.");
         channel_disp_type = ChannelDisplayTypes.VUWindows;
         prefs.put("viz style v2", "VUWindows");
     }
-    set_small_height(false);
     
-    String p = prefs.get("loop snap", "Yes (fine)");
-    snap_loop_mult = p.equals("No") ? 0 : p.equals("Yes (coarse)") ? 4 : 2;
-    remaining_instead_of_elapsed = prefs.getBoolean("remaining timer", false);
-    ticks_instead_of_minsec = prefs.getBoolean("ticks timer", false);
-    p = prefs.get("pos snap", "No");
-    snap_pos_mult = p.equals("Yes (fine)") ? 2 : p.equals("Yes (coarse)") ? 4 : 0;
-    replace_playlist_folder = prefs.getBoolean("replace playlist", true);
+    recalc_note_names_from_settings();
     
-    var note_name_kind = prefs.get("note name kind", "letter");
-    var note_accidental_kind = prefs.get("note accidental kind", "sharp");
-    switch (note_name_kind + " " + note_accidental_kind) {
-        default:
-        case "letter sharp":
-            note_names = new String[] {"A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"};
-            break;
-        case "solfege sharp":
-            note_names = new String[] {"La ", "La# ", "Si ", "Do ", "Do# ", "Re ", "Re# ", "Mi ", "Fa ", "Fa# ", "Sol ", "Sol#"};
-            break;
-        case "letter flat":
-            note_names = new String[] {"A", "Bb", "B", "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab"};
-            break;
-        case "solfege flat":
-            note_names = new String[] {"La ", "Sib ", "Si ", "Do ", "Reb ", "Re ", "Mib ", "Mi ", "Fa ", "Solb", "Sol ", "Lab "};
-            break;
-    }
-    
-    if (prefs.getBoolean("remember", true)) retrieve_control_memory();
-    load_media_keys();
+    if (prefs.getBoolean("remember opened queue", false)) toggle_playlist_win();
 }
 
 
-void load_media_keys() {
-    media_keys.put("play", Integer.parseInt(prefs.get("media play", "0")));
-    media_keys.put("pause", Integer.parseInt(prefs.get("media pause", "0")));
-    media_keys.put("back", Integer.parseInt(prefs.get("media back", "0")));
-    media_keys.put("forward", Integer.parseInt(prefs.get("media forward", "0")));
-    media_keys.put("stop", Integer.parseInt(prefs.get("media stop", "0")));
+void recalc_note_names_from_settings() {
+    switch (p_note_name + " " + p_note_accidental) {
+        default:
+        case "Letter Sharp":
+        note_names = new String[] {"A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"};
+        break;
+        
+        case "Sol-fa Sharp":
+        note_names = new String[] {"La ", "La# ", "Si ", "Do ", "Do# ", "Re ", "Re# ", "Mi ", "Fa ", "Fa# ", "Sol ", "Sol#"};
+        break;
+        
+        case "Letter Flat":
+        note_names = new String[] {"A", "Bb", "B", "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab"};
+        break;
+        
+        case "Sol-fa Flat":
+        note_names = new String[] {"La ", "Sib ", "Si ", "Do ", "Reb ", "Re ", "Mib ", "Mi ", "Fa ", "Solb", "Sol ", "Lab "};
+        break;
+    }
 }
 
 
@@ -79,12 +71,84 @@ void store_control_memory() {
 }
 
 
-void retrieve_control_memory() {
-    if (prefs.getBoolean("remember opened queue", false)) toggle_playlist_win();
+void save_p(String p_key, String value) {
+    switch (p_key) {
+        default:
+        break;
+        
+        case "theme":
+        p_theme = value;
+        t.set_theme(value);
+        break;
+        
+        case "viz style v2":
+        p_visualizer = value;
+        channel_disp_type = ChannelDisplayTypes.valueOf(value);
+        player.create_visualizer();
+        break;
+        
+        case "meter decay":
+        p_decay_rate = value;
+        for (ChannelOsc c : player.channels) { 
+            c.disp.recalc_quickness();
+        } 
+        break;
+        
+        case "note name kind":
+        p_note_name = value;
+        recalc_note_names_from_settings();
+        break;
+        
+        case "note accidental kind":
+        p_note_accidental = value;
+        recalc_note_names_from_settings();
+        break;
+        
+        case "sf path":
+        p_default_soundfont = value;
+        break;
+        
+        case "discord rpc":
+        p_discord_activity = value;
+        if (p_discord_activity.equals("No")) DiscordRPC.discordShutdown();
+        else beginDiscordActivity();
+        break;
+    }
+    
+    prefs.put(p_key, value);
+    update_settings_buttons();
+}
+
+
+void save_p(String p_key, boolean value) {
+    switch (p_key) {
+        default:
+        break;
+        
+        case "autoload sf":
+        p_autoload_sf = value;
+        break;
+        
+        case "remaining timer":
+        p_remaining_instead_of_elapsed = value;
+        break;
+        
+        case "ticks timer":
+        p_ticks_instead_of_minsec = value;
+        break;
+        
+        case "recursive folder":
+        p_recursive_folder = value;
+        break;
+    }
+    
+    prefs.putBoolean(p_key, value);
+    update_settings_buttons();
 }
 
 
 void open_config_dialog() {
+    update_settings_buttons();
     side_menu = "settings";
     set_expanded(true);
     

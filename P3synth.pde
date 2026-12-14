@@ -72,10 +72,11 @@ void settings() {
 
 
 void setup() {
+    frameRate(75);
     t = new ThemeEngine();
     surface.setTitle("P3synth");
     frame = ( (PSurfaceAWT.SmoothCanvas)surface.getNative() ).getFrame();
-    //frame.setSize(new Dimension(724, 460));
+    frame.setSize(new Dimension(724, 460));
     frame_height = frame.getSize().height;
     frame.addWindowListener(new java.awt.event.WindowAdapter() {
         public void windowClosing(java.awt.event.WindowEvent windowEvent) {
@@ -189,7 +190,6 @@ void draw() {
     if (dnd.draggedKind != "") player.custom_info_msg = "OK! (" + dnd.draggedKind + ")";
     else player.custom_info_msg = "";
     
-    // SIDE MENU
     if (expanded) draw_side_menu();
 }
 
@@ -515,6 +515,7 @@ void mousePressed() {
     else if (player.disp.b_prev.collided()) curr_mid_pressed = player.disp.b_prev;
     else if (player.disp.b_next.collided()) curr_mid_pressed = player.disp.b_next;
     else if (b_collapse.collided()) curr_mid_pressed = b_collapse;
+    else if (b_browse_p_soundfont.collided()) curr_mid_pressed = b_browse_p_soundfont;
     
     if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
 }
@@ -624,9 +625,9 @@ void mouseMoved() {
 
 
 public void mouseWheel(MouseEvent e) {
-    if (!menus_need_scrolling.contains(side_menu)) return;
-    if (scroll_length <= 388) return;
-    scroll_target = constrain(scroll_target + e.getCount() * 28, 0, scroll_length - 388);
+    if (expanded && mouseX > 724 && menus_need_scrolling.contains(side_menu) && scroll_length > 388) {
+        scroll_target = constrain(scroll_target + e.getCount() * 28, 0, scroll_length - 388);
+    }
 }
 
 
@@ -650,7 +651,7 @@ class PlayerDropper extends DropTarget {
             var list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
             if (list.size() == 1) {
                 File f = list.get(0);
-                if (f.isDirectory()) draggedKind = replace_playlist_folder ? "Play folder" : "Queue folder";
+                if (f.isDirectory()) draggedKind = "Play folder";
                 else {
                     if (file_is_extension(f, mid_extensions)) {
                         switch (type) {

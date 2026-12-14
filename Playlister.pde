@@ -402,19 +402,13 @@ public class PlaylistModule extends PApplet {
             int prev_item_count = items.size();
             album_title = "";
             popup = "Adding files...";
-            ArrayList<PlaylistItem> aux = create_playlist_from_folder(prefs.getBoolean("recursive folder", false), file);
+            ArrayList<PlaylistItem> aux = create_playlist_from_folder(p_recursive_folder, file);
             
             if (!aux.isEmpty()) {
-                if (replace_playlist_folder) {
-                    items = aux;
-                    set_shuffle(shuffled);
-                    set_current_item(0);
-                }
-                else {
-                    Collections.sort(aux, new PlaylistItem());
-                    items.addAll(aux);
-                }
-                if (prev_item_count == 0 || replace_playlist_folder) set_current_item(0);
+                items = aux;
+                set_shuffle(shuffled);
+                set_current_item(0);
+                if (prev_item_count == 0) set_current_item(0);
                 popup = "";
             }
             else popup = "Folder had no valid MIDI files.";

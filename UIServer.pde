@@ -100,17 +100,12 @@ abstract class ChannelDisplay {
     }
     
     
-    void recalc_quickness(String md) {
-        float value = md.equals("Instant") ? 0.5 : md.equals("Slow") ? 6 : 2;
+    void recalc_quickness() {
+        float value = p_decay_rate.equals("Instant") ? 0.5 : p_decay_rate.equals("Slow") ? 6 : 2;
         
         METER_LERP_DECAYNESS = value;
         if (value < 1) METER_LERP_QUICKNESS = -1;
         else METER_LERP_QUICKNESS = 0.5;
-    }
-    
-    
-    void recalc_quickness_from_settings() {
-        recalc_quickness(prefs.get("meter decay", "Smooth"));
     }
 }
 
@@ -128,7 +123,7 @@ class ChannelDisplayVUWindows extends ChannelDisplay {
         button_mute.h = 22;
         if (id < 10) 
             button_mute.set_key_hint(Integer.toString(id == 9 ? 0 : id + 1));
-        recalc_quickness_from_settings();
+        recalc_quickness();
     }
     
     
@@ -166,16 +161,17 @@ class ChannelDisplayVUWindows extends ChannelDisplay {
             line(x+48, y+32, x+48, y+36);
             stroke(#ff0000);
             line(x+48+32, y+32, x+48+32, y+36);
-            stroke(t.theme[4]);
-            fill(t.theme[4]);
-            circle(x+48+16, y+40, 4);
-            stroke(t.theme[0]);
             strokeWeight(2);
+            stroke(t.theme[0]);
             float angle = radians( map(meter_vu_lerped, 0.0, 1.0, -150, -30) );
             line(x+48+16, y+40, x+48+16 + METER_VU_LENGTH*cos(angle), y+40 + METER_VU_LENGTH*sin(angle));
+            stroke(t.theme[3]);
+            fill(t.theme[3]);
+            circle(x+48+16, y+40, 4);
         
         // Volume meter
             strokeWeight(1);
+            stroke(t.theme[0]);
             noFill();
             rect(x+36, y+52, 56, 8, 4);
             fill(t.theme[3]);
@@ -270,7 +266,7 @@ class ChannelDisplayVerticalBars extends ChannelDisplay {
         button_mute.h = 22;
         if (id < 10) 
             button_mute.set_key_hint(Integer.toString(id == 9 ? 0 : id + 1));
-        recalc_quickness_from_settings();
+        recalc_quickness();
     }
     
     
@@ -471,15 +467,15 @@ class PlayerDisplay {
                 this.label_timelength = "Loop end " + str(int(loop_end));
             }
             else {
-                if (ticks_instead_of_minsec) {
-                    this.label_timestamp = remaining_instead_of_elapsed ? str(int(player.seq.getTickPosition() - player.seq.getTickLength())) : str(int(player.seq.getTickPosition()));
+                if (p_ticks_instead_of_minsec) {
+                    this.label_timestamp = p_remaining_instead_of_elapsed ? str(int(player.seq.getTickPosition() - player.seq.getTickLength())) : str(int(player.seq.getTickPosition()));
                     this.label_timelength = str(int(player.seq.getTickLength()));
                 }
                 else {
                     long secLen = player.seq.getMicrosecondLength() / 1000000;
                     long secPos = player.seq.getMicrosecondPosition() / 1000000;
                     //this.label_timestamp = ((secPos < 0 && secPos > -60) ? "-" : "") + secPos / 60 + ":" + String.format("%02d", Math.abs(secPos % 60));
-                    this.label_timestamp = remaining_instead_of_elapsed ? 
+                    this.label_timestamp = p_remaining_instead_of_elapsed ? 
                         ("-" + (secPos - secLen) / -60 + ":" + String.format("%02d", -(secPos - secLen) % 60)) : 
                         (secPos / 60 + ":" + String.format("%02d", secPos % 60));
                     this.label_timelength = secLen / 60 + ":" + String.format("%02d", secLen % 60);
@@ -490,7 +486,7 @@ class PlayerDisplay {
             meter_loop_begin = 0.0;
             meter_loop_end = 1.0;
             
-            if (ticks_instead_of_minsec) {
+            if (p_ticks_instead_of_minsec) {
                 this.label_timestamp = "--";
                 this.label_timelength = "--";
             }
@@ -546,7 +542,7 @@ class PlayerDisplay {
             if (collided_posbar()) {
                 if (parent.playing_state == -1) return;
                 int new_pos = int( map(mouseX, x + POS_X_POSBAR, x + POS_X_POSBAR + WIDTH_POSBAR, 0, parent.seq.getTickLength()) );
-                int snap = snap_pos_mult * (player.is_song_long() ? 2 : 1);
+                int snap = 2 * (player.is_song_long() ? 2 : 1);
                 parent.setTicks(snap_number(new_pos, player.midi_resolution*snap));
                 return;
             }
@@ -555,7 +551,7 @@ class PlayerDisplay {
             is_dragging_loopbar = handle_no != 0 && mousePressed;
             if (handle_no != 0) {
                 try {
-                    int snap = snap_loop_mult * (player.is_song_long() ? 2 : 1);
+                    int snap = 2 * (player.is_song_long() ? 2 : 1);
                     int new_pos = int( map(mouseX, x + POS_X_POSBAR, x + POS_X_POSBAR + WIDTH_POSBAR, 0, parent.seq.getTickLength()) );
                     var new_pos_snapped = key_control ? snap_number(new_pos, player.marker_timestamps) : snap_number(new_pos, player.midi_resolution*snap);
                     if (handle_no == -1) parent.seq.setLoopStartPoint(new_pos_snapped);
@@ -794,6 +790,17 @@ class Button {
     boolean show_label = false;
     PImage texture_up;
     PImage texture_down;
+    boolean flat = false;
+    boolean inner = false;
+    
+    
+    Button(String icon, String label, boolean flat) {
+        this.icon_filename = icon;
+        this.label = label;
+        this.flat = flat;
+        if (icon != "") load_textures();
+        set_pressed(false);
+    }
     
     
     Button(String icon, String label) {
@@ -835,7 +842,7 @@ class Button {
     
     
     void redraw(PApplet win) {
-        win.fill(t.theme[1]);
+        win.fill(flat ? #888888 : t.theme[1]);
         win.stroke(t.theme[0]);
         win.strokeWeight(1);
         win.rect(x, y, w, h);
@@ -856,15 +863,24 @@ class Button {
         if (texture != null) {
             win.push();
             win.imageMode(CENTER);
-            win.tint(255, pressed ? 255 : 165);
+            if (!flat) win.tint(255, pressed ? 255 : 165);
             win.image(texture, x + (w/2) + (pressed ? 2 : 1), y + (h/2) + (pressed ? 2 : 1));
             win.pop();
         }
         
-        win.fill(t.theme[0]);
-        win.textAlign(CENTER, BOTTOM);
         win.textFont(fonts[0], 12);
-        if (show_label) win.text(label, x + this.w / 2, y - 2);
+        if (show_label) {
+            if (inner) {
+                win.textAlign(CENTER, CENTER);
+                win.fill(pressed ? t.theme[4] : t.theme[3]);
+                win.text(label, x + this.w / 2 + (pressed ? 2 : 1), y + this.h / 2 + (pressed ? 1 : 0));
+            }
+            else {
+                win.textAlign(CENTER, BOTTOM);
+                win.fill(t.theme[0]);
+                win.text(label, x + this.w / 2, y - 2);
+            }
+        }
         if (show_key_hints) {
             win.fill(t.theme[4]);
             win.text(shortcut, x + this.w / 2 + 1, y + this.h + 4);
@@ -939,7 +955,34 @@ class ButtonToolbar {
             i++;
         }
     }
-
+    
+    void set_all_sizes(int w, int h) {
+        for (Button b : buttons.values()) {
+            b.w = w;
+            b.h = h;
+        }
+        set_pos(x, y);
+    }
+    
+    void set_all_inner(boolean how) {
+        for (Button b : buttons.values()) {
+            b.inner = how;
+            b.show_label = b.inner;
+        }
+    }
+    
+    void toggle_one_button(String name) {
+        for (Button b : buttons.values()) {
+            b.set_pressed(b.label.equals(name));
+        }
+    }
+    
+    Button get_collided() {
+        for (Button b : buttons.values()) {
+            if (b.collided()) return b;
+        }
+        return null;
+    }
 
     boolean collided(String b_name) {
         return collided(b_name, PARENT);

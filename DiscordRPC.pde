@@ -19,7 +19,7 @@ void updateDiscordActivity() {
     String status = "";
     String details = "";
     String small_image_txt = "";
-    String howDetailed = prefs.get("discord rpc", "No");
+    String howDetailed = p_discord_activity;
     if (howDetailed.equals("Yes (detailed)")) {
         status = player.playing_state == -1 ? "" : "\"" + (win_plist != null && win_plist.active && !win_plist.album_title.equals("") ? win_plist.album_title : player.disp.label_filename) + "\"";
         details = player.playing_state == -1 ? "Stopped" : 

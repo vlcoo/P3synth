@@ -54,7 +54,7 @@ class Player {
         create_visualizer(true);
         create_display(0, 318);
         
-        set_seq_synth(prefs.getBoolean("remember", true) ? prefs.getBoolean("remember synth", true) : true);
+        set_seq_synth(prefs.getBoolean("remember synth", true));
         /*if (win_plist == null) {
             seq.setLoopCount(-1);
             disp.b_loop.set_pressed(true);
@@ -65,7 +65,7 @@ class Player {
         }*/
         seq.setLoopCount(0);
         disp.b_loop.set_pressed(false);
-        if (system_synth) load_soundfont(new File(prefs.get("sf path", "")), false);
+        if (system_synth) load_soundfont(new File(p_default_soundfont), false);
     }
     
     
@@ -171,7 +171,7 @@ class Player {
     String play_file(String filepath, boolean keep_paused) {
         set_playing_state(-1);
         File file = new File(filepath);
-        if (system_synth && prefs.getBoolean("autoload sf", true)) try_match_soundfont(filepath);
+        if (system_synth && p_autoload_sf) try_match_soundfont(filepath);
         
         try {
             mid = MidiSystem.getSequence(file);
@@ -346,6 +346,10 @@ class Player {
             println("Midi device unavailable!");
         }
         
+        if (is_system && !p_default_soundfont.equals("") && sf_filename == "Default") {
+            load_soundfont(new File(p_default_soundfont), false);
+        }
+        
         if (playing_state_before >= 0) {
             prep_javax_midi(true);
             play_file(prev_filepath, playing_state_before == 0);
@@ -354,6 +358,7 @@ class Player {
             setTicks(prev_ticks);
             if (playing_state_before == 0) set_playing_state(0); // keep paused if it was
         }
+        
     }
     
     
