@@ -120,13 +120,10 @@ void setup() {
         player.vu_anim_val = -1.0;
         try_play_from_args(args.length > 1 ? args[1] : "", args[0]);
     }
-    
-    beginDiscordActivity();
 }
 
 
 void exit() {
-    DiscordRPC.discordShutdown();
     store_control_memory();
     
     super.exit();
@@ -135,7 +132,6 @@ void exit() {
 
 double div = 4;
 void draw() {
-    updateDiscordActivity();
     if (!frame.isVisible()) return;
     
     if (t.is_extended_theme) gradientRect(0, 0, width, frame_height, (int) t.theme[2], t.theme[5], 0, this);

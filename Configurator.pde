@@ -4,7 +4,7 @@ Preferences prefs;
 ChannelDisplayTypes channel_disp_type;
 String[] note_names;
 
-String p_theme, p_visualizer, p_decay_rate, p_default_soundfont, p_discord_activity, p_note_name, p_note_accidental;
+String p_theme, p_visualizer, p_decay_rate, p_default_soundfont, p_note_name, p_note_accidental;
 boolean p_autoload_sf, p_remaining_instead_of_elapsed, p_ticks_instead_of_minsec, p_recursive_folder;
 
 
@@ -16,7 +16,6 @@ void setup_config() {
     p_visualizer = prefs.get("viz style v2", "VUWindows");
     p_decay_rate = prefs.get("meter decay", "Slow");
     p_default_soundfont = prefs.get("sf path", "");
-    p_discord_activity = prefs.get("discord rpc", "No");
     p_note_name = prefs.get("note name kind", "Letter");
     p_note_accidental = prefs.get("note accidental kind", "Sharp");
     p_autoload_sf = prefs.getBoolean("autoload sf", true);
@@ -106,12 +105,6 @@ void save_p(String p_key, String value) {
         
         case "sf path":
         p_default_soundfont = value;
-        break;
-        
-        case "discord rpc":
-        p_discord_activity = value;
-        if (p_discord_activity.equals("No")) DiscordRPC.discordShutdown();
-        else beginDiscordActivity();
         break;
     }
     
