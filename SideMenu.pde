@@ -81,9 +81,9 @@ void draw_side_menu() {
         buttons_time2.set_pos(876, 46 + (2*GAP_MULTI) - int(scroll));
         buttons_notes1.set_pos(738, 46 + (3*GAP_MULTI) - int(scroll));
         buttons_notes2.set_pos(876, 46 + (3*GAP_MULTI) - int(scroll));
-        b_browse_p_soundfont.redraw_at_pos(738, 46 + (4*GAP_MULTI) - int(scroll));
-        b_check_autoload.redraw_at_pos(738, 46 + (5*GAP_MULTI) - int(scroll));
-        b_check_recursive.redraw_at_pos(738, 46 + (6*GAP_MULTI) - int(scroll));
+        b_browse_p_soundfont.set_pos(738, 46 + (4*GAP_MULTI) - int(scroll));
+        b_check_autoload.set_pos(738, 46 + (5*GAP_MULTI) - int(scroll));
+        b_check_recursive.set_pos(738, 46 + (6*GAP_MULTI) - int(scroll));
         if (scroll_lerp_diff > SCROLL_LERP_QUICKNESS/2) {
             scroll += SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
         }
@@ -103,8 +103,8 @@ void draw_side_menu() {
         return;
     
     case "settings":
-        textAlign(LEFT, TOP);
         title = "Settings";
+        textAlign(LEFT, TOP);
         textFont(fonts[2]);
         text("Theme", 722, 32 + (0*GAP_MULTI) - scroll);
         text("Viz style", 722, 32 + (1*GAP_MULTI) - scroll);

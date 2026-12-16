@@ -898,6 +898,12 @@ class Button {
         this.y = y;
         redraw(win);
     }
+    
+    
+    void set_pos(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
 
 
     boolean collided() {
