@@ -135,7 +135,7 @@ void draw_side_menu() {
         textAlign(LEFT, BOTTOM);
         title = "Message history";
         textFont(fonts[0]);
-        text(player.history_text_messages, 724, 396);
+        text(wrap_line(player.history_text_messages, 46), 724, 396);
         scroll_length = 0;
         break;
 
@@ -148,6 +148,7 @@ void draw_side_menu() {
             scroll_length = 0;
             break;
         }
+        text(floor(player.tempo), 722, 42);
         var metadata = player.get_metadata_table();
         for (int i = 0; i < metadata.length; i++) {
             var k = metadata[i][0];

@@ -52,7 +52,6 @@ public class PlaylistModule extends PApplet {
         this.surface.setResizable(true);
         
         this.selfFrame = ( (PSurfaceAWT.SmoothCanvas)this.surface.getNative() ).getFrame();
-        //this.selfFrame.setSize(new Dimension(210, 420));
         ((JFrame) this.selfFrame).setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         selfFrame.addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowIconified(java.awt.event.WindowEvent windowEvent) {
@@ -63,9 +62,6 @@ public class PlaylistModule extends PApplet {
         
         this.setup_buttons();
         
-        /*SDrop drop = new SDrop(this);
-        dnd_playlist = new DnDPlistListener(this);
-        drop.addDropListener(dnd_playlist);*/
         dnd = new PlayerDropper(this, DropperType.Playlist);
         this.selfFrame.setDropTarget(dnd);
         
@@ -77,7 +73,7 @@ public class PlaylistModule extends PApplet {
         
         this.reposition();
         this.refresh_positions_after_resize();
-        this.set_shuffle(true);
+        this.set_shuffle(prefs.getBoolean("remember queue shuffle", true));
     }
     
     
@@ -95,7 +91,7 @@ public class PlaylistModule extends PApplet {
         
         if (items.isEmpty()) {
             scroll_offset_target = 0;
-            textFont(fonts[5]);
+            textFont(fonts[4]);
             this.fill(t.theme[0]);
             textAlign(CENTER, CENTER);
             
@@ -166,7 +162,7 @@ public class PlaylistModule extends PApplet {
             else {
                 active = true;
                 File f = items.get(current_item).file;
-                if (!player.curr_filepath.equals(f.getAbsolutePath())) try_play_file(f, true);
+                if (player.playing_state == -1 || !player.curr_filepath.equals(f.getAbsolutePath())) try_play_file(f, true);
             }
         }
         

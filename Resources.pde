@@ -284,11 +284,13 @@ String wrap_line(String s, int n) {
     var so = "";
     var ii = 0;
     for (int i = 0; i < s.length(); i++) {
+        var c = s.charAt(i);
+        if (c == '\n') ii = 0;
         if (ii == n) {
             ii = 0;
             so += "\n ";
         }
-        so += s.charAt(i);
+        so += c;
         ii++;
     }
     return so;

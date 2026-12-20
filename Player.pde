@@ -38,12 +38,16 @@ class Player {
     // values to be read by the display...
     String history_text_messages = "";              // keeping track of every text (meta) msg gotten
     String last_text_message = DEFAULT_EMPTY_MSGS;
+    boolean last_text_message_was_lyrics = false;
     float last_freqDetune = 0.0;
     float last_noteDetune = 0.0;
     String custom_info_msg = "";
     HashMap<String, String> metadata_map;
     long epoch_at_begin = 0;
     HashSet<Long> marker_timestamps; 
+    float tempo = 0;
+    String time_signature = "";
+    String key_signature = "";
     
     
     Player() {
@@ -55,16 +59,9 @@ class Player {
         create_display(0, 318);
         
         set_seq_synth(prefs.getBoolean("remember synth", true));
-        /*if (win_plist == null) {
-            seq.setLoopCount(-1);
-            disp.b_loop.set_pressed(true);
-        }
-        else {
-            seq.setLoopCount(0);
-            disp.b_loop.set_pressed(false);
-        }*/
-        seq.setLoopCount(0);
-        disp.b_loop.set_pressed(false);
+        var loop = prefs.getBoolean("remember looping", false);
+        seq.setLoopCount(loop ? -1 : 0);
+        disp.b_loop.set_pressed(loop);
         if (system_synth) load_soundfont(new File(p_default_soundfont), false);
     }
     
@@ -463,6 +460,7 @@ class Player {
         //curr_filepath = "";
         epoch_at_begin = 0;
         marker_timestamps.clear();
+        last_text_message_was_lyrics = false;
         
         reset_looppoints();
     }
@@ -471,8 +469,6 @@ class Player {
     void clear_meta_msgs() {
         last_text_message = DEFAULT_EMPTY_MSGS;
         history_text_messages = "";
-        //if (dialog_meta_msgs != null) dialog_meta_msgs.setLargeMessage("");
-        // marker_timestamps.clear();
     }
     
     
@@ -677,25 +673,27 @@ class Player {
                 String text = bytes_to_text(data);
                 if ((type == 6 || type == 7)) {
                     text = "• " + text + " •";
-                    //marker_timestamps.add(seq.getTickPosition());
                 }
                 if (!text.equals("")) {
                     last_text_message = text;
                     history_text_messages = history_text_messages + "\n" + text;
-                    //history_text_messages = cut_to_n_lines(history_text_messages, 31, true);
-                    //dialog_meta_msgs.addToLargeMessage(text);
+                    last_text_message_was_lyrics = type == 5;
                 }
             }
             
+            else if (type == 81) {        // Tempo
+                tempo = seq.getTempoInBPM();
+            }
+            
             else if (type == 88) {        // Time signature
-                metadata_map.put("Time signature", data[0] + "/" + (int)pow(2, data[1]));
+                time_signature = data[0] + "/" + (int)pow(2, data[1]);
             } 
             
             else if (type == 89) {        // Key signature
                 mid_scale = data[data.length - 1];
                 if (mid_scale == 0) mid_rootnote = major_rootnotes[data[0] + 7];
                 else if (mid_scale == 1) mid_rootnote = minor_rootnotes[data[0] + 7];
-                metadata_map.put("Key", note_names[mid_rootnote] + " " + (mid_scale == 0 ? "major" : "minor"));
+                key_signature= note_names[mid_rootnote] + " " + (mid_scale == 0 ? "major" : "minor");
                 return;
             }
             

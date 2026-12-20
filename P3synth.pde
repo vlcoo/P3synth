@@ -37,8 +37,6 @@ ButtonToolbar media_buttons;
 ButtonToolbar setting_buttons;
 Button b_labs;
 Button curr_mid_pressed;
-/*WaitingDialog dialog_meta_msgs;
-Form dialog_settings;*/
 boolean show_key_hints = false;
 boolean key_control = false;
 boolean hi_res = false;
@@ -101,20 +99,10 @@ void setup() {
     
     if (is_newbie) {
         popup = "Welcome! New user\nconfig has been created.";
-        /*ui.showInfoDialog(
-            "Welcome! Please check your audio levels.\n\n" +
-            
-            "Feel free to check the usage guide via the HELP button.\n",
-        "Hello");
-        if (new File("P3synth config").exists()) ui.showWarningDialog(
-            "This version uses a new settings backend, and the old config file will be ignored!\n" +
-            "It's recommended to delete the 'P3synth config' file from the executable's directory.",
-        "Settings conflict");*/
         prefs.putBoolean("new user", false);
     }
     
     request_media_buttons_refresh();
-    //redraw_all();
     
     if (args != null && args.length > 0) {
         player.vu_anim_val = -1.0;
@@ -259,13 +247,12 @@ void setup_images() {
 
 
 void setup_fonts() {
-    fonts = new PFont[6];
+    fonts = new PFont[5];
     fonts[0] = loadFont("TerminusTTF-12.vlw");
     fonts[1] = loadFont("TerminusTTF-14.vlw");
     fonts[2] = loadFont("TerminusTTF-Bold-14.vlw");
-    fonts[3] = loadFont("TerminusTTF-Bold_Italic-14.vlw");
+    fonts[3] = loadFont("TerminusTTF-Italic-14.vlw");
     fonts[4] = loadFont("AtariST8x16SystemFont-16.vlw");
-    fonts[5] = fonts[4];
 }
 
 
@@ -357,8 +344,6 @@ void set_expanded(boolean how) {
     expanded = how;
     windowResize(expanded ? 1012 : 724, 420);
     scroll_target = 0;
-    /*popup = "Window size changed";
-    popup_time = 120;*/
 }
 
 
@@ -388,8 +373,6 @@ void keyPressed() {
     }
     
     else if (key == 'o') {
-        /*File file = ui.showFileSelection("MIDI files", "mid", "midi");
-        try_play_file(file);*/
         chooser.setFileFilter(new FileNameExtensionFilter("MIDI files", "mid", "midi"));
         if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
             cursor(WAIT);
@@ -407,17 +390,11 @@ void keyPressed() {
     }
     
     else if (key == 'm') {
-        //ui.showTableImmutable(player.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Files' metadata");
         side_menu = "metadata";
         set_expanded(true);
     }
     
     else if (key == 'n') {
-        /*if (dialog_meta_msgs != null) dialog_meta_msgs.close();
-        dialog_meta_msgs = ui.showWaitingDialog(
-            "These are lyrics, comments, or other text in the MIDI file.",
-            "Meta message history", player.history_text_messages
-        );*/
         side_menu = "messages";
         set_expanded(true);
     }
@@ -551,21 +528,14 @@ void mouseReleased() {
         }
         
         else if(player.disp.collided_metamsg_rect() && player != null) {
-            /*if (dialog_meta_msgs != null) dialog_meta_msgs.close();
-            dialog_meta_msgs = ui.showWaitingDialog(
-                "These are lyrics, comments, or other text in the MIDI file.",
-                "Meta message history", player.history_text_messages
-            );*/
             side_menu = "messages";
             set_expanded(true);
         }
         
         else if(setting_buttons.collided("Update")) {
             cursor(WAIT);
-            //WaitingDialog wd = ui.showWaitingDialog("Checking for updates...", "Please wait");
             float v = check_if_newer_ver();
             cursor(ARROW);
-            //wd.close();
             
             if (v > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
                 download_latest_ver();

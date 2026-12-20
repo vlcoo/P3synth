@@ -532,7 +532,6 @@ class PlayerDisplay {
             }
             
             if (b_metadata.collided() && !dragged) {
-                //ui.showTableImmutable(parent.get_metadata_table(), Arrays.asList("Parameter", "Value"), "Metadata in file " + parent.curr_filename);
                 side_menu = "metadata";
                 set_expanded(true);
             }
@@ -628,7 +627,7 @@ class PlayerDisplay {
             
         // File name label
             fill(t.theme[0]);
-            textFont(fonts[5]);
+            textFont(fonts[4]);
             text(label_filename, 362, POS_Y_POSBAR - 16);
         
         // Messages label
@@ -636,7 +635,7 @@ class PlayerDisplay {
             fill(t.theme[1]);
             rect(x + POS_X_MESSAGEBAR, POS_Y_POSBAR, WIDTH_MESSAGEBAR, HEIGHT_POSBAR, 6);    // reusing some dimensions...
             fill(t.theme[4]);
-            textFont(fonts[1]);
+            textFont(parent.last_text_message_was_lyrics ? fonts[3] : fonts[1]);
             text(label_message, x + POS_X_MESSAGEBAR + WIDTH_MESSAGEBAR/2, auxY);
             if (show_key_hints) {
                 textFont(fonts[0]);
