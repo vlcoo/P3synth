@@ -200,7 +200,7 @@ public class PlaylistModule extends PApplet {
     public void reposition() {
         int x = this.parentFrame.getX();
         int y = this.parentFrame.getY();
-        this.getSurface().setLocation((x < this.width ? x + parentFrame.getWidth() + 2 : x - this.width - 2), (y));
+        this.getSurface().setLocation((x < this.width ? x + parentFrame.getWidth() - 16 : x - this.width - 2), (y));
     }
     
     

@@ -532,8 +532,7 @@ class PlayerDisplay {
             }
             
             if (b_metadata.collided() && !dragged) {
-                side_menu = "metadata";
-                set_expanded(true);
+                set_side_menu("metadata");
             }
             
             if (parent.playing_state == -1) return;

@@ -259,7 +259,8 @@ File save_sequence_to_file(Sequence sequence) {
 
 
 String exception_to_human(Exception e) {
-    return e.getClass().getSimpleName().replace("Exception", "").replaceAll(
+    var exception_name = e.getClass().getSimpleName();
+    return (exception_name.equals("Exception") ? exception_name : exception_name.replace("Exception", "")).replaceAll(
         // https://stackoverflow.com/a/2560017 thank you
         String.format("%s|%s|%s",
             "(?<=[A-Z])(?=[A-Z][a-z])",

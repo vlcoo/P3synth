@@ -2,6 +2,8 @@ import java.io.*;
 import java.util.Map.*;
 import java.util.List;
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.Frame;
 import processing.awt.PSurfaceAWT;
 import java.awt.datatransfer.DataFlavor;
@@ -60,39 +62,43 @@ void settings() {
     
     size(724, 420);
     
-    /*Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+    Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
         @Override
         public void uncaughtException(Thread t, Throwable e) {
-            ui.showException("Please restart P3synth.", "An error occured", new Exception(e));
+            popup = "Something bad happened..:\n" + exception_to_human(new Exception(e));
         }
-    });*/
+    });
 }
 
 
 void setup() {
     frameRate(75);
     t = new ThemeEngine();
+    setup_config();
+    background(t.theme[2]);
     surface.setTitle("P3synth");
-    frame = ( (PSurfaceAWT.SmoothCanvas)surface.getNative() ).getFrame();
+    
+    PSurfaceAWT.SmoothCanvas canvas = (PSurfaceAWT.SmoothCanvas)surface.getNative();
+    frame = canvas.getFrame();
     frame.setSize(new Dimension(724, 460));
     frame_height = frame.getSize().height;
-    frame.addWindowListener(new java.awt.event.WindowAdapter() {
-        public void windowClosing(java.awt.event.WindowEvent windowEvent) {
-            player.quit_all();
-            print("Closed");
+    canvas.addKeyListener(new KeyAdapter() {
+        public void keyPressed(KeyEvent e) {
+            if (e.getKeyCode() == KeyEvent.VK_ALT) e.consume();
+        }
+        public void keyReleased(java.awt.event.KeyEvent e) {
+            if (e.getKeyCode() == KeyEvent.VK_ALT) e.consume();
         }
     });
     
     setup_images();
-    setup_config();
-    background(t.theme[2]);
     setup_buttons();
     setup_fonts();
     setup_alt_resources();
-    chooser = new JFileChooser();
-    
-    player = new Player();
     setup_side_menu();
+    
+    chooser = new JFileChooser();
+    player = new Player();
     dnd = new PlayerDropper(this, DropperType.Player);
     dnd.setDefaultActions(DnDConstants.ACTION_MOVE);
     frame.setDropTarget(dnd);
@@ -108,12 +114,15 @@ void setup() {
         player.vu_anim_val = -1.0;
         try_play_from_args(args.length > 1 ? args[1] : "", args[0]);
     }
+    
+    if (p_should_open_queue) toggle_playlist_win();
 }
 
 
 void exit() {
     store_control_memory();
-    
+    player.quit_all();
+    println("Closed");
     super.exit();
 }
     
@@ -347,6 +356,20 @@ void set_expanded(boolean how) {
 }
 
 
+void set_side_menu(String which) {
+    if ((expanded && which == side_menu) || which.isEmpty()) {
+        side_menu = "";
+        set_expanded(false);
+    }
+    else {
+        side_menu = which;
+        set_expanded(true);
+    }
+    
+    if (which == "settings") update_settings_buttons();
+}
+
+
 void set_small_height(boolean how) {
     frame.setSize(new Dimension(724, how ? 180 : 460));
     frame_height = frame.getSize().height;
@@ -390,13 +413,11 @@ void keyPressed() {
     }
     
     else if (key == 'm') {
-        side_menu = "metadata";
-        set_expanded(true);
+        set_side_menu("metadata");
     }
     
     else if (key == 'n') {
-        side_menu = "messages";
-        set_expanded(true);
+        set_side_menu("messages");
     }
     
     else if (key == 's') {
@@ -413,7 +434,7 @@ void keyPressed() {
     }
     
     else if (keyCode == 113) {        // F2
-        open_config_dialog();
+        set_side_menu("settings");
     }
     
     else if (keyCode == 114) {        // F3
@@ -439,6 +460,8 @@ void keyPressed() {
         player.set_playing_state(-1);
         if (win_plist != null) win_plist.set_current_item(-1);
     }
+    
+    else if (key == '.') throw new IllegalArgumentException();
     
     if (win_plist != null) {
         if (keyCode == 33) {        // PGUP
@@ -520,7 +543,7 @@ void mouseReleased() {
         }
         
         else if(setting_buttons.collided("Config")) {
-            open_config_dialog();
+            set_side_menu("settings");
         }
         
         else if(setting_buttons.collided("About")) {
@@ -528,8 +551,7 @@ void mouseReleased() {
         }
         
         else if(player.disp.collided_metamsg_rect() && player != null) {
-            side_menu = "messages";
-            set_expanded(true);
+            set_side_menu("messages");
         }
         
         else if(setting_buttons.collided("Update")) {
@@ -592,7 +614,7 @@ void mouseMoved() {
 
 public void mouseWheel(MouseEvent e) {
     if (expanded && mouseX > 724 && menus_need_scrolling.contains(side_menu) && scroll_length > 388) {
-        scroll_target = constrain(scroll_target + e.getCount() * 28, 0, scroll_length - 388);
+        scroll_target = constrain(scroll_target + e.getCount() * 56, 0, scroll_length - 388);
     }
 }
 

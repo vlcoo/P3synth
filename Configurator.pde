@@ -5,7 +5,7 @@ ChannelDisplayTypes channel_disp_type;
 String[] note_names;
 
 String p_theme, p_visualizer, p_decay_rate, p_default_soundfont, p_note_name, p_note_accidental;
-boolean p_autoload_sf, p_remaining_instead_of_elapsed, p_ticks_instead_of_minsec, p_recursive_folder;
+boolean p_autoload_sf, p_remaining_instead_of_elapsed, p_ticks_instead_of_minsec, p_recursive_folder, p_should_open_queue;
 
 
 void setup_config() {
@@ -36,7 +36,7 @@ void setup_config() {
     
     recalc_note_names_from_settings();
     
-    if (prefs.getBoolean("remember opened queue", false)) toggle_playlist_win();
+    p_should_open_queue = prefs.getBoolean("remember opened queue", false);
 }
 
 
@@ -141,11 +141,4 @@ void save_p(String p_key, boolean value) {
     
     prefs.putBoolean(p_key, value);
     update_settings_buttons();
-}
-
-
-void open_config_dialog() {
-    update_settings_buttons();
-    side_menu = "settings";
-    set_expanded(true);
 }
