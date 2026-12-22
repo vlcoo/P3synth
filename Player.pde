@@ -66,7 +66,7 @@ class Player {
         var loop = prefs.getBoolean("remember looping", false);
         seq.setLoopCount(loop ? -1 : 0);
         disp.b_loop.set_pressed(loop);
-        if (system_synth) load_soundfont(new File(p_default_soundfont), false);
+        if (system_synth && !p_default_soundfont.isEmpty()) load_soundfont(new File(p_default_soundfont), false);
     }
     
     
@@ -295,9 +295,9 @@ class Player {
             if (playing_state_before == 1) set_playing_state(1);
             popup = "";
             
-            sf_metadata_map.put("SF Name", current_soundfont.getName());
-            sf_metadata_map.put("SF Description", current_soundfont.getDescription());
-            sf_metadata_map.put("SF Vendor", current_soundfont.getVendor());
+            sf_metadata_map.put("Soundfont", current_soundfont.getName());
+            sf_metadata_map.put("Vendor", current_soundfont.getVendor());
+            sf_metadata_map.put("Description", current_soundfont.getDescription());
         }
         catch (InvalidMidiDataException imd) {
             return "Invalid SF data!";

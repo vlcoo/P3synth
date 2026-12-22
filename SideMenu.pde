@@ -168,6 +168,7 @@ void draw_side_menu() {
         textFont(fonts[0]);
         text(player.manufacturer, 728, 56 - scroll);
         var i = 0;
+        var should_show_sf_map = player.system_synth && !player.sf_metadata_map.isEmpty();
         try {
             for (Entry<String, String> pair : player.metadata_map.entrySet()) {
                 String v = pair.getValue();
@@ -177,12 +178,13 @@ void draw_side_menu() {
                 text(v, 738, (v.length() > 32 ? 94 : 96) + (i*38) - scroll, 260, 24);
                 i++;
             }
-            if (player.system_synth) {
+            if (should_show_sf_map) {
                 stroke(t.theme[1]);
                 var line_y = 77 + (i*38) - scroll;
                 line(738, line_y, 986, line_y);
                 for (Entry<String, String> pair : player.sf_metadata_map.entrySet()) {
                     String v = pair.getValue();
+                    if (v == null || v.isEmpty()) continue;
                     textFont(fonts[2]);
                     text(pair.getKey(), 722, 90 + (i*38) - scroll);
                     textFont(fonts[0]);
@@ -196,7 +198,7 @@ void draw_side_menu() {
         }
         fill(t.theme[4]);
         text("BPM", 774, 38 - scroll);
-        scroll_length = (i * 38) + 48 + (player.system_synth ? 10 : 0);
+        scroll_length = (i * 38) + 48 + (should_show_sf_map ? 10 : 0);
         break;
     }
     
@@ -260,6 +262,10 @@ void check_side_menu_buttons(int mButton) {
         if (setting_b != null) save_p("note name kind", setting_b.label);
         setting_b = buttons_notes2.get_collided();
         if (setting_b != null) save_p("note accidental kind", setting_b.label);
+    }
+    
+    else if (mButton == RIGHT) {
+        if (b_browse_p_soundfont.collided()) save_p("sf path", "");
     }
 }
 
