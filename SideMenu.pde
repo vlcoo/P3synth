@@ -132,35 +132,71 @@ void draw_side_menu() {
         break;
     
     case "messages":
-        textAlign(LEFT, BOTTOM);
         title = "Message history";
+        textAlign(LEFT, BOTTOM);
         textFont(fonts[0]);
         text(wrap_line(player.history_text_messages, 46), 724, 396);
         scroll_length = 0;
         break;
 
     case "metadata":
-        textAlign(LEFT, TOP);
         title = "File metadata";
+        textAlign(LEFT, TOP);
         if (player.playing_state == -1) {
             textFont(fonts[1]);
             text("Nothing playing!", 722, 32);
             scroll_length = 0;
             break;
         }
-        text(floor(player.tempo), 722, 42);
-        var metadata = player.get_metadata_table();
-        for (int i = 0; i < metadata.length; i++) {
-            var k = metadata[i][0];
-            var v = metadata[i][1];
-            k = k == null ? "?" : k;
-            v = v == null ? "?" : v;
-            textFont(fonts[2]);
-            text(k, 722, 32 + (i*38) - scroll);
-            textFont(fonts[0]);
-            text(v, 738, (v.length() > 32 ? 46 : 48) + (i*38) - scroll, 260, 24);
+        stroke(t.theme[0]);
+        fill(t.theme[1]);
+        rect(722, 32 - scroll, 93, 18, 6, 0, 0, 0);
+        fill(t.theme[2]);
+        rect(815, 32 - scroll, 186, 18, 0, 6, 0, 0);
+        rect(722, 50 - scroll, 279, 18, 0, 0, 6, 6);
+        line(908, 32 - scroll, 908, 50 - scroll);
+        fill(t.theme[4]);
+        textFont(fonts[1]);
+        textAlign(RIGHT, TOP);
+        text(floor(player.tempo), 768, 36 - scroll);
+        fill(t.theme[0]);
+        textFont(fonts[1]);
+        textAlign(CENTER, TOP);
+        text(player.time_signature, 861, 36 - scroll);
+        text(player.key_signature, 954, 36 - scroll);
+        textAlign(LEFT, TOP);
+        textFont(fonts[0]);
+        text(player.manufacturer, 728, 56 - scroll);
+        var i = 0;
+        try {
+            for (Entry<String, String> pair : player.metadata_map.entrySet()) {
+                String v = pair.getValue();
+                textFont(fonts[2]);
+                text(pair.getKey(), 722, 80 + (i*38) - scroll);
+                textFont(fonts[0]);
+                text(v, 738, (v.length() > 32 ? 94 : 96) + (i*38) - scroll, 260, 24);
+                i++;
+            }
+            if (player.system_synth) {
+                stroke(t.theme[1]);
+                var line_y = 77 + (i*38) - scroll;
+                line(738, line_y, 986, line_y);
+                for (Entry<String, String> pair : player.sf_metadata_map.entrySet()) {
+                    String v = pair.getValue();
+                    textFont(fonts[2]);
+                    text(pair.getKey(), 722, 90 + (i*38) - scroll);
+                    textFont(fonts[0]);
+                    text(v, 738, (v.length() > 32 ? 104 : 106) + (i*38) - scroll, 260, 24);
+                    i++;
+                }
+            }
         }
-        scroll_length = (metadata.length * 38);
+        catch (ConcurrentModificationException cme) {
+            println("cme on metamap");
+        }
+        fill(t.theme[4]);
+        text("BPM", 774, 38 - scroll);
+        scroll_length = (i * 38) + 48 + (player.system_synth ? 10 : 0);
         break;
     }
     

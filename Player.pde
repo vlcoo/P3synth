@@ -8,6 +8,7 @@ class Player {
     final int LENGTH_THRESHOLD = 90000000;
     final int TEMPO_LIMIT = 1000;
     final String DEFAULT_EMPTY_MSGS = "• no messages •";
+    final String DEFAULT_EMPTY_MANUFACTURER = "• no manufacturer •";
     
     boolean new_engine = false;
     Sequencer seq;
@@ -43,16 +44,19 @@ class Player {
     float last_noteDetune = 0.0;
     String custom_info_msg = "";
     HashMap<String, String> metadata_map;
+    HashMap<String, String> sf_metadata_map;
     long epoch_at_begin = 0;
     HashSet<Long> marker_timestamps; 
     float tempo = 0;
-    String time_signature = "";
-    String key_signature = "";
+    String time_signature = "-";
+    String key_signature = "-";
+    String manufacturer = DEFAULT_EMPTY_MANUFACTURER;
     
     
     Player() {
         channels = new ChannelOsc[16];
         metadata_map = new LinkedHashMap();
+        sf_metadata_map = new LinkedHashMap();
         marker_timestamps = new HashSet();
         
         create_visualizer(true);
@@ -110,25 +114,22 @@ class Player {
     
     protected void set_params_from_sysex(byte[] arr) {
         int man_id = arr[0];
-        if (man_id < 0) return;
-        String s = metadata_map.getOrDefault("Manufacturer ID", "");
+        if (man_id < 0 || man_id == 127 || man_id == 126) return;
+        if (manufacturer.equals(DEFAULT_EMPTY_MANUFACTURER)) manufacturer = "";
         
         switch(man_id) {
-            case 67:        // Yamh, XG
-            if (s.contains("XG")) break;
-            metadata_map.put("Manufacturer ID", s + "XG ");
+            case 67:        // Yamaha, XG
+            if (!manufacturer.contains("XG")) manufacturer += "XG ";
             break;
             
-            case 65:        // Rold, GS
-            if (s.contains("GS")) break;
-            metadata_map.put("Manufacturer ID", metadata_map.getOrDefault("Manufacturer ID", "") + "GS ");
+            case 65:        // Roland, GS
+            if (!manufacturer.contains("GS")) manufacturer += "GS ";
             break;
             
             default:        // check if GM or GM2
-            if (arr[2] == 9 && !s.contains("GM")) 
-                metadata_map.put("Manufacturer ID", 
-                    metadata_map.getOrDefault("Manufacturer ID", "") +
-                    (arr[3] == 1 ? "GM " : arr[3] == 3 ? "GM2 " : ""));
+            if (arr[2] == 9 && !manufacturer.contains("GM")) manufacturer += arr[3] == 1 ? "GM " : arr[3] == 3 ? "GM2 " : "";
+            // TODO placeholder, will add more later:
+            else manufacturer = "ID " + arr[0] + " " + arr[1] + " " + + arr[2] + " " + + arr[3] + " ";
             break;
         }
     }
@@ -192,8 +193,6 @@ class Player {
         catch(IOException ioe) {
             return exception_to_human(ioe);
         }
-        
-        metadata_map.put("Tempo", Integer.toString(floor(seq.getTempoInBPM())) + " BPM");
         
         for (Track track : mid.getTracks()) {
             for (int i = 0; i < track.size(); i++) {
@@ -296,9 +295,9 @@ class Player {
             if (playing_state_before == 1) set_playing_state(1);
             popup = "";
             
-            metadata_map.put("SF Name", current_soundfont.getName());
-            metadata_map.put("SF Description", current_soundfont.getDescription());
-            metadata_map.put("SF Vendor", current_soundfont.getVendor());
+            sf_metadata_map.put("SF Name", current_soundfont.getName());
+            sf_metadata_map.put("SF Description", current_soundfont.getDescription());
+            sf_metadata_map.put("SF Vendor", current_soundfont.getVendor());
         }
         catch (InvalidMidiDataException imd) {
             return "Invalid SF data!";
@@ -460,7 +459,10 @@ class Player {
         //curr_filepath = "";
         epoch_at_begin = 0;
         marker_timestamps.clear();
-        last_text_message_was_lyrics = false;
+        tempo = 0;
+        time_signature = "-";
+        key_signature = "-";
+        manufacturer = DEFAULT_EMPTY_MANUFACTURER;
         
         reset_looppoints();
     }
@@ -468,20 +470,13 @@ class Player {
     
     void clear_meta_msgs() {
         last_text_message = DEFAULT_EMPTY_MSGS;
+        last_text_message_was_lyrics = false;
         history_text_messages = "";
     }
     
     
     void clear_metadata_map_keep_sf() {
-        String n = metadata_map.get("SF Name");
-        String d = metadata_map.get("SF Description");
-        String v = metadata_map.get("SF Vendor");
-        
         metadata_map.clear();
-        
-        metadata_map.put("SF Name", n);
-        metadata_map.put("SF Description", d);
-        metadata_map.put("SF Vendor", v);
         
         if (side_menu == "metadata") scroll_target = 0;
     }
@@ -505,24 +500,6 @@ class Player {
                 set_channel_muted(!c.silenced, c.id);
             }
         }
-    }
-    
-    
-    String[][] get_metadata_table() {
-        if (metadata_map == null) return null;
-        int size = max(0, metadata_map.size() - (system_synth ? 0 : 3));
-        String[][] t = new String[size][2];
-        
-        int i = 0;
-        for (Entry e : metadata_map.entrySet()) {
-            if (e.getKey() == null || e.getValue() == null || ((String) e.getValue()).equals("")) continue;
-            if (!system_synth && (((String) e.getKey()).contains("SF"))) continue;
-            
-            t[i] = new String[] {(String) e.getKey(), (String) e.getValue()};
-            i++;
-        }
-        
-        return t;
     }
     
     
@@ -693,7 +670,7 @@ class Player {
                 mid_scale = data[data.length - 1];
                 if (mid_scale == 0) mid_rootnote = major_rootnotes[data[0] + 7];
                 else if (mid_scale == 1) mid_rootnote = minor_rootnotes[data[0] + 7];
-                key_signature= note_names[mid_rootnote] + " " + (mid_scale == 0 ? "major" : "minor");
+                key_signature = note_names[mid_rootnote].replace(" ", "") + " " + (mid_scale == 0 ? "major" : "minor");
                 return;
             }
             
