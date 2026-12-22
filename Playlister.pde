@@ -51,12 +51,21 @@ public class PlaylistModule extends PApplet {
         this.surface.setIcon(logo_icon);
         this.surface.setResizable(true);
         
-        this.selfFrame = ( (PSurfaceAWT.SmoothCanvas)this.surface.getNative() ).getFrame();
+        PSurfaceAWT.SmoothCanvas canvas = (PSurfaceAWT.SmoothCanvas)this.surface.getNative();
+        this.selfFrame = canvas.getFrame();
         ((JFrame) this.selfFrame).setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         selfFrame.addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowIconified(java.awt.event.WindowEvent windowEvent) {
                 toggle_playlist_win();
                 selfFrame.setState(Frame.NORMAL);
+            }
+        });
+        canvas.addKeyListener(new KeyAdapter() {
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ALT) e.consume();
+            }
+            public void keyReleased(java.awt.event.KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ALT) e.consume();
             }
         });
         

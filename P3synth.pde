@@ -41,8 +41,6 @@ Button b_labs;
 Button curr_mid_pressed;
 boolean show_key_hints = false;
 boolean key_control = false;
-boolean hi_res = false;
-boolean low_frate = false;
 int frame_height;
 boolean expanded = false;
 String popup = "";
@@ -120,6 +118,7 @@ void setup() {
 
 
 void exit() {
+    JUnique.releaseLock(process_id);
     store_control_memory();
     player.quit_all();
     println("Closed");
