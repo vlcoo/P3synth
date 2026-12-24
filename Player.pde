@@ -2,6 +2,10 @@ import javax.sound.midi.*;
 import javax.sound.midi.Sequence;
 import java.util.LinkedHashMap;
 import java.util.HashSet;
+import javax.sound.sampled.SourceDataLine;
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
 
 
 class Player {
@@ -174,6 +178,7 @@ class Player {
         try {
             mid = MidiSystem.getSequence(file);
             num_tracks = mid.getTracks().length;
+            mid.createTrack();
             seq.setSequence(mid);
             if (seq.getTempoInBPM() >= TEMPO_LIMIT) throw new InvalidMidiDataException();
             
@@ -181,8 +186,9 @@ class Player {
             curr_filepath = filepath;
             setTicks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
-            set_playing_state(keep_paused ? 0 : 1);
             cut_reverb();
+            send_volume_msg();
+            set_playing_state(keep_paused ? 0 : 1);
         }
         catch(InvalidMidiDataException imde) {
             return "Invalid MIDI data!";
@@ -220,8 +226,10 @@ class Player {
     void cut_reverb() {
         if (mid == null) return;
         try {
-            for (int i = 0; i < mid.getTracks().length; i++) {
-                event_listener.send(new ShortMessage(176, i, 91, 1), 0);
+            for (int i = 0; i < num_tracks; i++) {
+                var msg = new ShortMessage(176, i, 91, 0);
+                mid.getTracks()[i].add(new MidiEvent(msg, 0));
+                rec.send(msg, -1);
             }
         }
         catch (InvalidMidiDataException imde) {}
@@ -229,15 +237,17 @@ class Player {
     
     
     void send_volume_msg() {
-        send_volume_msg(win_labs == null ? 1.0 : win_labs.k_volume.value);
+        send_volume_msg(win_labs == null ? 1.0 : win_labs.k_volume.value, true);
     }
     
     
-    void send_volume_msg(float vol) {
+    void send_volume_msg(float vol, boolean permanent) {
         try {
-            event_listener.send(new SysexMessage(
-                new byte[] {(byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)map(vol, 0.0, 1.0, 0x00, 0x4f), (byte)0xf7}, 8)
-            , 0);
+            var msg = new SysexMessage(new byte[] {
+                (byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)map(vol, 0.0, 1.0, 0x00, 0x4a), (byte)0xf7
+            }, 8);
+            if (permanent && mid != null) mid.getTracks()[num_tracks].add(new MidiEvent(msg, 0));
+            rec.send(msg, -1);
         }
         catch (InvalidMidiDataException imde) {}
     }
@@ -314,7 +324,25 @@ class Player {
             seq.addMetaEventListener(meta_listener);
             Transmitter transmitter = seq.getTransmitter();
             syn = MidiSystem.getSynthesizer();
-            syn.open();
+            
+            try {
+                Class<?> syn_class = Class.forName("com.sun.media.sound.AudioSynthesizer");
+                if (syn_class.isInstance(syn)) {
+                    HashMap<String, Object> info = new HashMap<>();
+                    // bye bye latency (why is the default so high wow)
+                    info.put("latency", 60000L);
+                    info.put("max polyphony", 256);
+                    info.put("interpolation", "lanczos");
+                    info.put("control rate", 441.0);
+                    syn_class.getMethod("open", SourceDataLine.class, Map.class).invoke(syn, null, info);
+                }
+                else syn.open();
+            }
+            catch (IllegalAccessException | NoSuchMethodException | ClassNotFoundException | java.lang.reflect.InvocationTargetException re) {
+                println("reflection fail!");
+                syn.open();
+            }
+            
             rec = syn.getReceiver();
             transmitter.setReceiver(event_listener);
         }
@@ -333,7 +361,7 @@ class Player {
             send_volume_msg();
         }
         else {
-            send_volume_msg(0);
+            send_volume_msg(0, false);
         }
         
         if (is_system && !p_default_soundfont.equals("") && sf_filename == "Default") {
@@ -507,23 +535,20 @@ class Player {
     
     Receiver event_listener = new Receiver() {
         void send(MidiMessage msg, long timeStamp) {
+            rec.send(msg, timeStamp);
+            
             if (msg instanceof ShortMessage) {
                 ShortMessage event = (ShortMessage) msg;
                 int chan = event.getChannel();
                 int comm = event.getCommand();
                 int data1 = event.getData1();
                 int data2 = event.getData2();
-                boolean is_legally_note_off = comm == ShortMessage.NOTE_OFF || (comm == ShortMessage.NOTE_ON && data2 <= 0);
-                
-                if (system_synth || is_legally_note_off || comm != ShortMessage.NOTE_ON) {
-                    rec.send(msg, timeStamp);
-                }
             
                 if (comm == ShortMessage.NOTE_ON && data2 > 0) {
                     channels[chan].play_note(data1, data2);
                 }
                 
-                else if (is_legally_note_off) {
+                else if (comm == ShortMessage.NOTE_OFF || (comm == ShortMessage.NOTE_ON && data2 <= 0)) {
                     channels[chan].stop_note(data1);
                 }
                 
@@ -598,11 +623,8 @@ class Player {
             }
             
             else if (msg instanceof SysexMessage) {
-                rec.send(msg, timeStamp);
                 set_params_from_sysex(((SysexMessage)msg).getData());
             }
-            
-            else rec.send(msg, timeStamp);
         }
         
         void close() {}
@@ -663,6 +685,7 @@ class Player {
             }
             
             else if (type == 47) {        // End
+                println("endend");
                 player.set_playing_state(-1);
                 if (win_plist != null && win_plist.active) win_plist.set_current_item(win_plist.current_item + 1);
                 return;

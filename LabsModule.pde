@@ -240,7 +240,7 @@ public class LabsModule extends PApplet {
         }
         else if (curr_knob == k_volume) {
             player.osc_synth_volume_mult = k_volume.value;
-            player.send_volume_msg(k_volume.value);
+            if (player.system_synth) player.send_volume_msg(k_volume.value, true);
         }
         else if (curr_knob == k_rt_adsr && !player.system_synth) {
             RTSoundObject.amp_env_start_ticks = (int)(k_rt_adsr.value);
