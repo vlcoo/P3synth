@@ -1,8 +1,4 @@
-import java.awt.Desktop;
-import java.io.IOException;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.time.LocalDate;
 import java.net.http.*;
 import java.net.http.HttpResponse.BodyHandlers;
 
@@ -37,15 +33,5 @@ float check_if_newer_ver() {
 
 
 void download_latest_ver() {
-    open_web_url("https://github.com/vlcoo/P3synth/releases/latest/download/P3synth.jar");
-}
-
-
-void open_web_url(String url) {
-    Desktop desktop = java.awt.Desktop.getDesktop();
-    try {
-        desktop.browse(new URI(url));
-    }
-    catch (URISyntaxException use) {}
-    catch (IOException ioe) {}
+    link("https://github.com/vlcoo/P3synth/releases/latest/download/P3synth.jar");
 }

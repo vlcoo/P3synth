@@ -551,7 +551,7 @@ class PlayerDisplay {
                 try {
                     int snap = 2 * (player.is_song_long() ? 2 : 1);
                     int new_pos = int( map(mouseX, x + POS_X_POSBAR, x + POS_X_POSBAR + WIDTH_POSBAR, 0, parent.seq.getTickLength()) );
-                    var new_pos_snapped = key_control ? snap_number(new_pos, player.marker_timestamps) : snap_number(new_pos, player.midi_resolution*snap);
+                    long new_pos_snapped = key_control ? snap_number(new_pos, player.marker_timestamps) : snap_number(new_pos, player.midi_resolution*snap);
                     if (handle_no == -1) parent.seq.setLoopStartPoint(new_pos_snapped);
                     else if (handle_no == 1) parent.seq.setLoopEndPoint(new_pos_snapped);
                 }

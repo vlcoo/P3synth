@@ -92,7 +92,7 @@ void draw_side_menu() {
         }
     }
     
-    var title = "";
+    String title = "";
     push();
     fill(t.theme[0]);
     noStroke();
@@ -167,8 +167,9 @@ void draw_side_menu() {
         textAlign(LEFT, TOP);
         textFont(fonts[0]);
         text(player.manufacturer, 728, 56 - scroll);
-        var i = 0;
-        var should_show_sf_map = player.system_synth && !player.sf_metadata_map.isEmpty();
+        int i = 0;
+        boolean should_show_sf_map = player.system_synth && !player.sf_metadata_map.isEmpty();
+        int separator_offset = 2;
         try {
             for (Entry<String, String> pair : player.metadata_map.entrySet()) {
                 String v = pair.getValue();
@@ -177,10 +178,11 @@ void draw_side_menu() {
                 textFont(fonts[0]);
                 text(v, 738, (v.length() > 32 ? 94 : 96) + (i*38) - scroll, 260, 24);
                 i++;
+                separator_offset = (v.length() > 32 ? 6 : 0);
             }
             if (should_show_sf_map) {
                 stroke(t.theme[1]);
-                var line_y = 77 + (i*38) - scroll;
+                float line_y = 77 + (i*38) - scroll + separator_offset;
                 line(738, line_y, 986, line_y);
                 for (Entry<String, String> pair : player.sf_metadata_map.entrySet()) {
                     String v = pair.getValue();
@@ -248,7 +250,7 @@ void check_side_menu_buttons(int mButton) {
         if (b_check_autoload.collided()) save_p("autoload sf", !p_autoload_sf);
         if (b_check_recursive.collided()) save_p("recursive folder", !p_recursive_folder);
         
-        var setting_b = buttons_theme.get_collided();
+        Button setting_b = buttons_theme.get_collided();
         if (setting_b != null) save_p("theme", setting_b.label);
         setting_b = buttons_visualizer.get_collided();
         if (setting_b != null && !setting_b.label.equals(p_visualizer)) save_p("viz style v2", setting_b.label);

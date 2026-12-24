@@ -3,9 +3,8 @@ java.util.List sf_extensions = Arrays.asList("sf2", "dls");
 
 
 boolean file_is_extension(File file, List possible_extensions) {
-    var path = file.getAbsolutePath();
-    var extension = path.toLowerCase().substring(path.lastIndexOf('.') + 1);
-    return possible_extensions.contains(extension);
+    String path = file.getAbsolutePath();
+    return possible_extensions.contains(path.toLowerCase().substring(path.lastIndexOf('.') + 1));
 }
 
 
@@ -259,7 +258,7 @@ File save_sequence_to_file(Sequence sequence) {
 
 
 String exception_to_human(Exception e) {
-    var exception_name = e.getClass().getSimpleName();
+    String exception_name = e.getClass().getSimpleName();
     return (exception_name.equals("Exception") ? exception_name : exception_name.replace("Exception", "")).replaceAll(
         // https://stackoverflow.com/a/2560017 thank you
         String.format("%s|%s|%s",
@@ -273,8 +272,8 @@ String exception_to_human(Exception e) {
 
 
 String cut_to_n_lines(String s, int n, boolean reverse) {
-    var lines = s.split("\n");
-    var so = "";
+    String[] lines = s.split("\n");
+    String so = "";
     if (reverse) for (int i = n; i >= 0; i--) so = lines[i] + "\n" + so;
     else for (int i = 0; i < n; i++) so = so + "\n" + lines[i];
     return so;
@@ -282,10 +281,10 @@ String cut_to_n_lines(String s, int n, boolean reverse) {
 
 
 String wrap_line(String s, int n) {
-    var so = "";
-    var ii = 0;
+    String so = "";
+    int ii = 0;
     for (int i = 0; i < s.length(); i++) {
-        var c = s.charAt(i);
+        char c = s.charAt(i);
         if (c == '\n') ii = 0;
         if (ii == n) {
             ii = 0;

@@ -433,7 +433,7 @@ public class PlaylistModule extends PApplet {
     void try_add_files(List<File> files) {
         int prev_item_count = items.size();
         popup = "Adding files...";
-        for (var file : files) {
+        for (File file : files) {
             try_add_file(file, true);
         }
         popup = "";

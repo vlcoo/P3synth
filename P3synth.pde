@@ -150,9 +150,9 @@ void draw() {
     }
     
     if (popup != "") {
-        var pX = 202;
-        var pY = 166;
-        var alpha = 255.0;
+        int pX = 202;
+        int pY = 166;
+        float alpha = 255.0;
         
         if (popup_time > 0) {
             popup_time--;
@@ -635,7 +635,7 @@ class PlayerDropper extends DropTarget {
     @Override
     public void dragEnter(DropTargetDragEvent dtde) {
         try {
-            var list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+            List<File> list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
             if (list.size() == 1) {
                 File f = list.get(0);
                 if (f.isDirectory()) draggedKind = "Play folder";
@@ -678,7 +678,7 @@ class PlayerDropper extends DropTarget {
         dtde.acceptDrop(DnDConstants.ACTION_MOVE);
         popup = "";
         try {
-            var list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+            List<File> list = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
             if (list.size() == 1) {
                 win.cursor(WAIT);
                 File f = list.get(0);
@@ -768,7 +768,7 @@ void try_play_from_args(String sf, String mid) {
 
 long d = System.currentTimeMillis();
 void d(String title) {
-    var dt = (System.currentTimeMillis() - d);
+    long dt = (System.currentTimeMillis() - d);
     d = System.currentTimeMillis();
     println(title + "\t· · ·\t" + dt + "ms");
 }

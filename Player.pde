@@ -67,7 +67,7 @@ class Player {
         
         open_devices();
         set_seq_synth(prefs.getBoolean("remember synth", true));
-        var loop = prefs.getBoolean("remember looping", false);
+        boolean loop = prefs.getBoolean("remember looping", false);
         seq.setLoopCount(loop ? -1 : 0);
         disp.b_loop.set_pressed(loop);
         if (system_synth && !p_default_soundfont.isEmpty()) load_soundfont(new File(p_default_soundfont), false);
@@ -227,7 +227,7 @@ class Player {
         if (mid == null) return;
         try {
             for (int i = 0; i < num_tracks; i++) {
-                var msg = new ShortMessage(176, i, 91, 0);
+                ShortMessage msg = new ShortMessage(176, i, 91, 0);
                 mid.getTracks()[i].add(new MidiEvent(msg, 0));
                 rec.send(msg, -1);
             }
@@ -243,7 +243,7 @@ class Player {
     
     void send_volume_msg(float vol, boolean permanent) {
         try {
-            var msg = new SysexMessage(new byte[] {
+            SysexMessage msg = new SysexMessage(new byte[] {
                 (byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)map(vol, 0.0, 1.0, 0x00, 0x4a), (byte)0xf7
             }, 8);
             if (permanent && mid != null) mid.getTracks()[num_tracks].add(new MidiEvent(msg, 0));
@@ -266,7 +266,7 @@ class Player {
     
     void reload_prev_file() {
         if (curr_filepath == "") return;
-        var response = play_file(curr_filepath);
+        String response = play_file(curr_filepath);
         if (response != "") popup = response;
     }
     

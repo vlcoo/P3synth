@@ -1,5 +1,6 @@
 import processing.sound.*;
 import java.util.ConcurrentModificationException;
+import java.util.Iterator;
 
 
 public class ChannelOsc {
@@ -289,7 +290,7 @@ public class ChannelOsc {
     
     
     Entry<Integer, Float> get_last_note() {
-        var iterator = last_note.entrySet().iterator();
+        Iterator<Entry<Integer, Float>> iterator = last_note.entrySet().iterator();
         Entry<Integer, Float> lastElement = null;
         while (iterator.hasNext()) { lastElement = iterator.next(); }
         return lastElement;
