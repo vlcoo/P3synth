@@ -10,11 +10,12 @@ class Player {
     final String DEFAULT_EMPTY_MSGS = "• no messages •";
     final String DEFAULT_EMPTY_MANUFACTURER = "• no manufacturer •";
     
-    boolean new_engine = false;
     Sequencer seq;
     Sequence mid;
-    javax.sound.midi.Synthesizer alt_syn;
-    MidiFileFormat metadata;
+    Soundbank sf;
+    Synthesizer syn;
+    Receiver rec;
+    boolean system_synth = false;
     PlayerDisplay disp;
     int midi_resolution;
     int meta_channel_prefix = 0;
@@ -23,14 +24,12 @@ class Player {
     ChannelOsc[] channels;
     long prev_position;
     String curr_filepath = "";
-    Soundbank current_soundfont;
     String sf_filename = "Default";
     int curr_rpn = 0;
     int curr_bank = 0;
     int mid_rootnote = 0;      // C
     int mid_scale = 0;         // major
     int playing_state = -1;    // -1 no loaded, 0 paused, 1 playing
-    boolean system_synth = false;
     float vu_anim_val = 0.0;
     boolean vu_anim_returning = false;
     float osc_synth_volume_mult = 1.0;
@@ -62,6 +61,7 @@ class Player {
         create_visualizer(true);
         create_display(0, 318);
         
+        open_devices();
         set_seq_synth(prefs.getBoolean("remember synth", true));
         var loop = prefs.getBoolean("remember looping", false);
         seq.setLoopCount(loop ? -1 : 0);
@@ -173,7 +173,6 @@ class Player {
         
         try {
             mid = MidiSystem.getSequence(file);
-            prep_javax_midi(false);
             num_tracks = mid.getTracks().length;
             seq.setSequence(mid);
             if (seq.getTempoInBPM() >= TEMPO_LIMIT) throw new InvalidMidiDataException();
@@ -183,6 +182,7 @@ class Player {
             setTicks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
             set_playing_state(keep_paused ? 0 : 1);
+            cut_reverb();
         }
         catch(InvalidMidiDataException imde) {
             return "Invalid MIDI data!";
@@ -217,32 +217,29 @@ class Player {
     }
     
     
-    Sequence prep_javax_midi(boolean right_now) {
+    void cut_reverb() {
+        if (mid == null) return;
         try {
-            int n = mid == null ? 16 : mid.getTracks().length;
-            float vol = win_labs == null ? 0x4f : map(win_labs.k_volume.value, 0.0, 1.0, 0x00, 0x4f);
-            for (int i = 0; i < n; i++) {
-                // msgs: remove reverb, soften volume
-                if (mid != null) {
-                    mid.getTracks()[i].add(new MidiEvent(new ShortMessage(176, i, 91, 0), 0));
-                    mid.getTracks()[i].add(new MidiEvent(new SysexMessage(
-                        new byte[] {(byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)vol, (byte)0xf7}, 8)
-                    , 0));
-                }
-                
-                if (right_now) {
-                    event_listener.send(new ShortMessage(176, i, 91, 1), 0);
-                    event_listener.send(new SysexMessage(
-                        new byte[] {(byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)vol, (byte)0xf7}, 8)
-                    , 0);
-                }
+            for (int i = 0; i < mid.getTracks().length; i++) {
+                event_listener.send(new ShortMessage(176, i, 91, 1), 0);
             }
         }
-        catch (InvalidMidiDataException imde) {
-            println("can't adjust system synth (imde)");
+        catch (InvalidMidiDataException imde) {}
+    }
+    
+    
+    void send_volume_msg() {
+        send_volume_msg(win_labs == null ? 1.0 : win_labs.k_volume.value);
+    }
+    
+    
+    void send_volume_msg(float vol) {
+        try {
+            event_listener.send(new SysexMessage(
+                new byte[] {(byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)map(vol, 0.0, 1.0, 0x00, 0x4f), (byte)0xf7}, 8)
+            , 0);
         }
-        
-        return mid;
+        catch (InvalidMidiDataException imde) {}
     }
     
     
@@ -287,17 +284,17 @@ class Player {
         if (playing_state == 1) set_playing_state(0);
         try {
             popup = "Applying soundfont...";
-            if (current_soundfont != null) alt_syn.unloadAllInstruments(current_soundfont);
+            if (sf != null) syn.unloadAllInstruments(sf);
             sf_filename = check_and_shrink_string(file.getName().replaceFirst("[.][^.]+$", ""), 16);
-            current_soundfont = MidiSystem.getSoundbank(file);
+            sf = MidiSystem.getSoundbank(file);
             if (switch_mode && !system_synth) set_seq_synth(true);
-            alt_syn.loadAllInstruments(current_soundfont);
+            syn.loadAllInstruments(sf);
             if (playing_state_before == 1) set_playing_state(1);
             popup = "";
             
-            sf_metadata_map.put("Soundfont", current_soundfont.getName());
-            sf_metadata_map.put("Vendor", current_soundfont.getVendor());
-            sf_metadata_map.put("Description", current_soundfont.getDescription());
+            sf_metadata_map.put("Soundfont", sf.getName());
+            sf_metadata_map.put("Vendor", sf.getVendor());
+            sf_metadata_map.put("Description", sf.getDescription());
         }
         catch (InvalidMidiDataException imd) {
             return "Invalid SF data!";
@@ -309,52 +306,39 @@ class Player {
     }
     
     
-    void set_seq_synth(boolean is_system) {
-        int playing_state_before = playing_state;
-        String prev_filepath = curr_filepath;
-        int prev_ticks = seq == null ? 0 : int(seq.getTickPosition());
-        long[] prev_looppoints = new long[2];
-        if (seq != null) {
-            prev_looppoints[0] = seq.getLoopStartPoint();
-            prev_looppoints[1] = seq.getLoopEndPoint();
-        }
-        set_playing_state(-1);
-        
+    void open_devices() {
         try {
-            if (seq != null) seq.close();
+            if (seq != null && seq.isOpen()) return;
             seq = MidiSystem.getSequencer(false);
             seq.open();
-            seq.setLoopCount(disp.b_loop.pressed ? -1 : 0);
             seq.addMetaEventListener(meta_listener);
             Transmitter transmitter = seq.getTransmitter();
-            if (is_system) {
-                if (alt_syn == null) {
-                    alt_syn = MidiSystem.getSynthesizer();
-                    alt_syn.open();
-                }
-            }
+            syn = MidiSystem.getSynthesizer();
+            syn.open();
+            rec = syn.getReceiver();
             transmitter.setReceiver(event_listener);
-            
-            system_synth = is_system;
-            Sound.volume(is_system ? 0 : OVERALL_VOL);
         }
         catch (MidiUnavailableException mue) {
-            println("Midi device unavailable!");
+            popup = "MIDI device unavailable!";
+            println("no midi device");
+        }
+    }
+    
+    
+    void set_seq_synth(boolean is_system) {
+        system_synth = is_system;
+        Sound.volume(is_system ? 0 : OVERALL_VOL);
+        if (is_system) {
+            cut_reverb();
+            send_volume_msg();
+        }
+        else {
+            send_volume_msg(0);
         }
         
         if (is_system && !p_default_soundfont.equals("") && sf_filename == "Default") {
             load_soundfont(new File(p_default_soundfont), false);
         }
-        
-        if (playing_state_before >= 0) {
-            prep_javax_midi(true);
-            play_file(prev_filepath, playing_state_before == 0);
-            seq.setLoopStartPoint(prev_looppoints[0]);
-            seq.setLoopEndPoint(prev_looppoints[1]);
-            setTicks(prev_ticks);
-            if (playing_state_before == 0) set_playing_state(0); // keep paused if it was
-        }
-        
     }
     
     
@@ -437,12 +421,15 @@ class Player {
     
     void shut_up_all() {
         for (ChannelOsc c : channels) c.shut_up();
+        for (MidiChannel c : syn.getChannels()) {
+            if (c != null) c.allSoundOff();
+        }
     }
     
     void quit_all() {
         set_playing_state(-1);
         seq.close();
-        if (alt_syn != null) alt_syn.close();
+        syn.close();
     }
     
     
@@ -484,7 +471,7 @@ class Player {
     
     void set_channel_muted(boolean how, int chan) {
         channels[chan].set_muted(how);
-        if (alt_syn != null) alt_syn.getChannels()[chan].setMute(how);
+        if (syn != null) syn.getChannels()[chan].setMute(how);
     }
     
     
@@ -520,25 +507,23 @@ class Player {
     
     Receiver event_listener = new Receiver() {
         void send(MidiMessage msg, long timeStamp) {
-            if (system_synth) {
-                try {
-                    alt_syn.getReceiver().send(msg, timeStamp);
-                }
-                catch (MidiUnavailableException mue) { println("mue on system synth"); }
-            }
-            
             if (msg instanceof ShortMessage) {
                 ShortMessage event = (ShortMessage) msg;
                 int chan = event.getChannel();
                 int comm = event.getCommand();
                 int data1 = event.getData1();
                 int data2 = event.getData2();
+                boolean is_legally_note_off = comm == ShortMessage.NOTE_OFF || (comm == ShortMessage.NOTE_ON && data2 <= 0);
+                
+                if (system_synth || is_legally_note_off || comm != ShortMessage.NOTE_ON) {
+                    rec.send(msg, timeStamp);
+                }
             
                 if (comm == ShortMessage.NOTE_ON && data2 > 0) {
                     channels[chan].play_note(data1, data2);
                 }
                 
-                else if (comm == ShortMessage.NOTE_OFF || (comm == ShortMessage.NOTE_ON && data2 <= 0)) {
+                else if (is_legally_note_off) {
                     channels[chan].stop_note(data1);
                 }
                 
@@ -613,8 +598,11 @@ class Player {
             }
             
             else if (msg instanceof SysexMessage) {
+                rec.send(msg, timeStamp);
                 set_params_from_sysex(((SysexMessage)msg).getData());
             }
+            
+            else rec.send(msg, timeStamp);
         }
         
         void close() {}

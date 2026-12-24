@@ -240,15 +240,7 @@ public class LabsModule extends PApplet {
         }
         else if (curr_knob == k_volume) {
             player.osc_synth_volume_mult = k_volume.value;
-            try {
-                for (int i = 0; i < 16; i++) 
-                    player.event_listener.send(new SysexMessage(
-                        new byte[] {(byte)0xf0, 0x7f, 0x7f, 0x04, 0x01, 0x00, (byte)map(k_volume.value, 0.0, 1.0, 0x00, 0x40), (byte)0xf7}, 8)
-                    , 0);
-            }
-            catch (InvalidMidiDataException imde) {
-                println("imde on labs vol!!");
-            }
+            player.send_volume_msg(k_volume.value);
         }
         else if (curr_knob == k_rt_adsr && !player.system_synth) {
             RTSoundObject.amp_env_start_ticks = (int)(k_rt_adsr.value);
