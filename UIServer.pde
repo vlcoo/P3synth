@@ -526,8 +526,7 @@ class PlayerDisplay {
             if(b_loop.collided() && !dragged) {
                 if (parent.seq == null) return;
                 
-                int n = b_loop.pressed ? 0 : -1;
-                parent.seq.setLoopCount(n);
+                parent.seq.setLoopCount(b_loop.pressed ? 0 : -1);
                 b_loop.set_pressed(!b_loop.pressed);
             }
             

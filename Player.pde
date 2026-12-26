@@ -65,11 +65,10 @@ class Player {
         create_visualizer(true);
         create_display(0, 318);
         
+        boolean loop = prefs.getBoolean("remember looping", false);
+        disp.b_loop.set_pressed(loop);
         open_devices();
         set_seq_synth(prefs.getBoolean("remember synth", true));
-        boolean loop = prefs.getBoolean("remember looping", false);
-        seq.setLoopCount(loop ? -1 : 0);
-        disp.b_loop.set_pressed(loop);
         if (system_synth && !p_default_soundfont.isEmpty()) load_soundfont(new File(p_default_soundfont), false);
     }
     
@@ -204,12 +203,13 @@ class Player {
             for (int i = 0; i < track.size(); i++) {
                 MidiEvent e = track.get(i);
                 MidiMessage msg = e.getMessage();
-                if (!(msg instanceof MetaMessage)) continue;
-                MetaMessage meta = (MetaMessage)msg;
-                
-                int type = meta.getType();
-                if ((type == 6 || type == 7)) {
-                    marker_timestamps.add(e.getTick());
+                if (msg instanceof MetaMessage) {
+                    MetaMessage meta = (MetaMessage)msg;
+                    
+                    int type = meta.getType();
+                    if ((type == 6 || type == 7)) {
+                        marker_timestamps.add(e.getTick());
+                    }
                 }
             }
         }
@@ -320,11 +320,12 @@ class Player {
         int playing_state_before = -1;
         int prev_ticks = 0;
         long[] prev_looppoints = new long[2];
+        boolean prev_looping = disp.b_loop.pressed;
+        boolean first_open = true;
         
         if (seq != null && seq.isOpen()) {
-            popup_time = 120;
-            popup = "MIDI device has reset!!";
             set_seq_synth(true);
+            first_open = false;
             
             playing_state_before = playing_state;
             prev_ticks = seq == null ? 0 : int(seq.getTickPosition());
@@ -365,6 +366,13 @@ class Player {
         catch (MidiUnavailableException mue) {
             popup = "MIDI device unavailable!";
             println("no midi device");
+            return;
+        }
+        
+        if (!first_open) {
+            seq.setLoopCount(prev_looping ? -1 : 0);
+            disp.b_loop.set_pressed(prev_looping);
+            if (sf != null) syn.loadAllInstruments(sf);
         }
         
         if (playing_state_before >= 0) {
@@ -373,6 +381,8 @@ class Player {
             seq.setLoopEndPoint(prev_looppoints[1]);
             setTicks(prev_ticks);
             if (playing_state_before == 0) set_playing_state(0);
+            popup_time = 120;
+            popup = "MIDI device has reset!!";
         }
     }
     
@@ -558,7 +568,6 @@ class Player {
     
     Receiver event_listener = new Receiver() {
         void send(MidiMessage msg, long timeStamp) {
-            rec.send(msg, timeStamp);
             
             if (msg instanceof ShortMessage) {
                 ShortMessage event = (ShortMessage) msg;
@@ -566,7 +575,7 @@ class Player {
                 int comm = event.getCommand();
                 int data1 = event.getData1();
                 int data2 = event.getData2();
-            
+                
                 if (comm == ShortMessage.NOTE_ON && data2 > 0) {
                     channels[chan].play_note(data1, data2);
                 }
@@ -643,10 +652,21 @@ class Player {
                         break;
                     }
                 }
+                
+                rec.send(msg, timeStamp);
             }
             
             else if (msg instanceof SysexMessage) {
-                set_params_from_sysex(((SysexMessage)msg).getData());
+                SysexMessage event = (SysexMessage) msg;
+                byte[] data = event.getData();
+                set_params_from_sysex(event.getData());
+                if (data.length >= 4 && data[3] == 1) return;
+                else rec.send(msg, timeStamp);
+            }
+            
+            else {
+                println("got msg of unknown type");
+                rec.send(msg, timeStamp);
             }
         }
         

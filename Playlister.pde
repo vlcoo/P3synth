@@ -517,8 +517,8 @@ public class PlaylistModule extends PApplet {
                 writer.write(item.file.getAbsolutePath() + "\n");
             }
             writer.close();
-            popup = "Playlist saved";
             popup_time = 120;
+            popup = "Playlist saved";
         }
         catch (IOException ioe) {
             return "IOException!";
