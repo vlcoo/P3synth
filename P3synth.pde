@@ -15,7 +15,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import java.util.Locale;
 
 final processing.core.PApplet PARENT = this;
-final float VERCODE = 30.00;
+final float VERCODE = 30.01;
 final float OVERALL_VOL = 0.8;
 final float HIRES_MULT = 2;
 final String DEFAULT_STOPPED_MSG = "Drag and drop a file to play...";

@@ -317,8 +317,24 @@ class Player {
     
     
     void open_devices() {
+        int playing_state_before = -1;
+        int prev_ticks = 0;
+        long[] prev_looppoints = new long[2];
+        
+        if (seq != null && seq.isOpen()) {
+            popup_time = 120;
+            popup = "MIDI device has reset!!";
+            set_seq_synth(true);
+            
+            playing_state_before = playing_state;
+            prev_ticks = seq == null ? 0 : int(seq.getTickPosition());
+            prev_looppoints[0] = seq.getLoopStartPoint();
+            prev_looppoints[1] = seq.getLoopEndPoint();
+            
+            quit_all();
+        }
+        
         try {
-            if (seq != null && seq.isOpen()) return;
             seq = MidiSystem.getSequencer(false);
             seq.open();
             seq.addMetaEventListener(meta_listener);
@@ -330,9 +346,9 @@ class Player {
                 if (syn_class.isInstance(syn)) {
                     HashMap<String, Object> info = new HashMap<>();
                     // bye bye latency (why is the default so high wow)
-                    info.put("latency", 60000L);
+                    info.put("latency", 40000L);
                     info.put("max polyphony", 256);
-                    info.put("interpolation", "lanczos");
+                    info.put("interpolation", p_point_interpolation ? "point" : "lanczos");
                     info.put("control rate", 441.0);
                     syn_class.getMethod("open", SourceDataLine.class, Map.class).invoke(syn, null, info);
                 }
@@ -349,6 +365,14 @@ class Player {
         catch (MidiUnavailableException mue) {
             popup = "MIDI device unavailable!";
             println("no midi device");
+        }
+        
+        if (playing_state_before >= 0) {
+            play_file(curr_filepath, playing_state_before == 0);
+            seq.setLoopStartPoint(prev_looppoints[0]);
+            seq.setLoopEndPoint(prev_looppoints[1]);
+            setTicks(prev_ticks);
+            if (playing_state_before == 0) set_playing_state(0);
         }
     }
     
@@ -424,16 +448,15 @@ class Player {
             win_labs.k_pitchbend.value = win_labs.k_pitchbend.neutral_value;
         
         how = constrain(how, -1, 1);
+        shut_up_all();
         switch (how) {
             case -1:
             seq.stop();
-            shut_up_all();
             reset_all_params();
             break;
             
             case 0:
             seq.stop();
-            shut_up_all();
             break;
             
             case 1:
@@ -685,7 +708,6 @@ class Player {
             }
             
             else if (type == 47) {        // End
-                println("endend");
                 player.set_playing_state(-1);
                 if (win_plist != null && win_plist.active) win_plist.set_current_item(win_plist.current_item + 1);
                 return;

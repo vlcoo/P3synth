@@ -1,7 +1,7 @@
 final int GAP_MULTI = 54;
 
 String side_menu = "metadata";
-Button b_collapse, b_browse_p_soundfont, b_check_autoload, b_check_recursive;
+Button b_collapse, b_browse_p_soundfont, b_check_autoload, b_check_recursive, b_check_interpolation;
 float scroll = 0;
 float scroll_target = 0;
 float scroll_length = 0;
@@ -68,6 +68,9 @@ void setup_side_menu() {
     b_check_recursive = new Button(738, 46 + (6*GAP_MULTI) - int(scroll), "check", "Add folder recursively");
     b_check_recursive.w = 22;
     b_check_recursive.h = 22;
+    b_check_interpolation = new Button(738, 46 + (7*GAP_MULTI) - int(scroll), "check", "Point interpolation");
+    b_check_interpolation.w = 22;
+    b_check_interpolation.h = 22;
 }
 
 
@@ -84,6 +87,7 @@ void draw_side_menu() {
         b_browse_p_soundfont.set_pos(738, 46 + (4*GAP_MULTI) - int(scroll));
         b_check_autoload.set_pos(738, 46 + (5*GAP_MULTI) - int(scroll));
         b_check_recursive.set_pos(738, 46 + (6*GAP_MULTI) - int(scroll));
+        b_check_interpolation.set_pos(738, 46 + (7*GAP_MULTI) - int(scroll));
         if (scroll_lerp_diff > SCROLL_LERP_QUICKNESS/2) {
             scroll += SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
         }
@@ -116,6 +120,7 @@ void draw_side_menu() {
         text("Default soundfont", 722, 32 + (4*GAP_MULTI) - scroll);
         text("Autoload SF with same name as MIDI", 722, 32 + (5*GAP_MULTI) - scroll);
         text("Adding folder to queue is recursive", 722, 32 + (6*GAP_MULTI) - scroll);
+        text("Point interpolation (sounds crispy)", 722, 32 + (7*GAP_MULTI) - scroll);
         textFont(fonts[0]);
         text(p_default_soundfont, 766, 48 + (4*GAP_MULTI) - scroll, 260, 24);
         buttons_theme.redraw();
@@ -128,7 +133,8 @@ void draw_side_menu() {
         b_browse_p_soundfont.redraw();
         b_check_autoload.redraw();
         b_check_recursive.redraw();
-        scroll_length = 0;
+        b_check_interpolation.redraw();
+        scroll_length = 48 + 7 * GAP_MULTI;
         break;
     
     case "messages":
@@ -249,6 +255,7 @@ void check_side_menu_buttons(int mButton) {
         }
         if (b_check_autoload.collided()) save_p("autoload sf", !p_autoload_sf);
         if (b_check_recursive.collided()) save_p("recursive folder", !p_recursive_folder);
+        if (b_check_interpolation.collided()) save_p("point interpolation", !p_point_interpolation);
         
         Button setting_b = buttons_theme.get_collided();
         if (setting_b != null) save_p("theme", setting_b.label);
@@ -282,4 +289,5 @@ void update_settings_buttons() {
     buttons_notes2.toggle_one_button(p_note_accidental);
     b_check_autoload.set_pressed(p_autoload_sf);
     b_check_recursive.set_pressed(p_recursive_folder);
+    b_check_interpolation.set_pressed(p_point_interpolation);
 }

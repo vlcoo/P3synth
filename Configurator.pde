@@ -5,7 +5,7 @@ ChannelDisplayTypes channel_disp_type;
 String[] note_names;
 
 String p_theme, p_visualizer, p_decay_rate, p_default_soundfont, p_note_name, p_note_accidental;
-boolean p_autoload_sf, p_remaining_instead_of_elapsed, p_ticks_instead_of_minsec, p_recursive_folder, p_should_open_queue;
+boolean p_autoload_sf, p_remaining_instead_of_elapsed, p_ticks_instead_of_minsec, p_recursive_folder, p_should_open_queue, p_point_interpolation;
 
 
 void setup_config() {
@@ -22,6 +22,7 @@ void setup_config() {
     p_remaining_instead_of_elapsed = prefs.getBoolean("remaining timer", false);
     p_ticks_instead_of_minsec = prefs.getBoolean("ticks timer", false);
     p_recursive_folder = prefs.getBoolean("recursive folder", false);
+    p_point_interpolation = prefs.getBoolean("point interpolation", false);
     
     t.set_theme(p_theme);
     
@@ -136,6 +137,12 @@ void save_p(String p_key, boolean value) {
         
         case "recursive folder":
         p_recursive_folder = value;
+        break;
+        
+        case "point interpolation":
+        p_point_interpolation = value;
+        //popup = "Setting will have an effect\nafter program restart!";
+        player.open_devices();
         break;
     }
     
