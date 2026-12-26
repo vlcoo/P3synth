@@ -366,12 +366,18 @@ void set_side_menu(String which) {
     }
     
     if (which == "settings") update_settings_buttons();
+    if (win_plist != null && win_plist.pinned && win_plist.no_space_on_left) win_plist.reposition();
 }
 
 
 void set_small_height(boolean how) {
     frame.setSize(new Dimension(724, how ? 180 : 460));
     frame_height = frame.getSize().height;
+}
+
+
+void windowMoved() {
+    if (win_plist != null && win_plist.pinned) win_plist.reposition();
 }
 
 

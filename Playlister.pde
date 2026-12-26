@@ -14,9 +14,12 @@ public class PlaylistModule extends PApplet {
     PlayerDropper dnd;
     ButtonToolbar buttons_top;
     ButtonToolbar buttons_bottom;
+    Button b_pin;
     
     boolean active = false;
+    boolean pinned = false;
     boolean shuffled = false;
+    boolean no_space_on_left = false;
     ArrayList<PlaylistItem> items;
     PlaylistItem pending_removal;
     int current_item = -1;
@@ -80,6 +83,7 @@ public class PlaylistModule extends PApplet {
             }
         });
         
+        set_pinned(prefs.getBoolean("remember queue pinned", false));
         this.reposition();
         this.refresh_positions_after_resize();
         this.set_shuffle(prefs.getBoolean("remember queue shuffle", true));
@@ -153,6 +157,7 @@ public class PlaylistModule extends PApplet {
         
         buttons_top.redraw(this);
         buttons_bottom.redraw(this);
+        b_pin.redraw(this);
     }
     
     
@@ -203,19 +208,32 @@ public class PlaylistModule extends PApplet {
         buttons_top = new ButtonToolbar(66, 12, 1.8, 0, bs);
         bs = new Button[] {b2, b5, b6};
         buttons_bottom = new ButtonToolbar(42, this.height - 40, 1.6, 0, bs);
+        b_pin = new Button(this.width - 28, 16, "pin", "Pin");
+        b_pin.w = 22;
+        b_pin.h = 22;
+    }
+    
+    
+    public void set_pinned(boolean how) {
+        pinned = how;
+        b_pin.pressed = pinned;
+        if (pinned) reposition();
     }
     
     
     public void reposition() {
         int x = this.parentFrame.getX();
         int y = this.parentFrame.getY();
-        this.getSurface().setLocation((x < this.width ? x + parentFrame.getWidth() - 16 : x - this.width - 2), (y));
+        no_space_on_left = x < this.width;
+        this.getSurface().setLocation((no_space_on_left ? x + parentFrame.getWidth() - 16 : x - this.width - 2), (y));
+        if (b_pin != null) b_pin.set_pos(no_space_on_left ? 6 : this.width - 28, 16);
     }
     
     
     public void refresh_positions_after_resize() {
         buttons_top.set_pos(this.width/2 - 40, 12);
         buttons_bottom.set_pos(this.width/2 - 60, this.height - 40);
+        b_pin.set_pos(no_space_on_left ? 6 : this.width - 28, 16);
     }
     
     
@@ -351,6 +369,10 @@ public class PlaylistModule extends PApplet {
                     if (!msg.equals("")) popup = "Can't load!\n" + msg;
                     this.cursor(ARROW);
                 }
+            }
+            
+            else if (b_pin.collided(this)) {
+                set_pinned(!pinned);
             }
             
             int i = which_index_clicked();

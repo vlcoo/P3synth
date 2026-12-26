@@ -71,6 +71,7 @@ void store_control_memory() {
     if (win_plist != null) {
         prefs.put("remember queue winsize", win_plist.size_to_string());
         prefs.putBoolean("remember queue shuffle", win_plist.shuffled);
+        prefs.putBoolean("remember queue pinned", win_plist.pinned);
     }
 }
 
