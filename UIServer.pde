@@ -402,12 +402,14 @@ class PlayerDisplay {
     int meter_loop_end_Y = 0;
     String label_timestamp = "-:--";
     String label_timelength = "-:--";
+    String sep = " / ";
     boolean label_GM = false;
     boolean label_GM2 = false;
     boolean label_XG = false;
     boolean label_GS = false;
     String queue_bottom_str = "Empty";
-    boolean is_dragging_loopbar = false;
+    int handle_no = 0;
+    boolean has_seeked_via_scrolling = false;
     
     
     PlayerDisplay(int x, int y, Player parent) {
@@ -460,26 +462,27 @@ class PlayerDisplay {
             if (parent.seq.getLoopEndPoint() == -1) meter_loop_end = 1.0;
             else meter_loop_end = map(parent.seq.getLoopEndPoint(), 0, player.seq.getTickLength(), 0.0, 1.0);
             
-            if (is_dragging_loopbar) {
-                this.label_timestamp = "Loop start " + str(int(player.seq.getLoopStartPoint()));
+            if (mousePressed && handle_no != 0) {
                 long loop_end = player.seq.getLoopEndPoint();
                 if (loop_end == -1) loop_end = player.seq.getTickLength();
-                this.label_timelength = "Loop end " + str(int(loop_end));
+                this.label_timestamp = str(int(player.seq.getLoopStartPoint()));
+                this.label_timelength = str(int(loop_end));
+                sep = " <-> ";
             }
             else {
                 if (p_ticks_instead_of_minsec) {
-                    this.label_timestamp = p_remaining_instead_of_elapsed ? str(int(player.seq.getTickPosition() - player.seq.getTickLength())) : str(int(player.seq.getTickPosition()));
+                    this.label_timestamp = p_remaining_instead_of_elapsed ? 
+                        str(int(player.seq.getTickPosition() - player.seq.getTickLength())) : 
+                        str(int(player.seq.getTickPosition()));
                     this.label_timelength = str(int(player.seq.getTickLength()));
                 }
                 else {
-                    long secLen = player.seq.getMicrosecondLength() / 1000000;
-                    long secPos = player.seq.getMicrosecondPosition() / 1000000;
-                    //this.label_timestamp = ((secPos < 0 && secPos > -60) ? "-" : "") + secPos / 60 + ":" + String.format("%02d", Math.abs(secPos % 60));
                     this.label_timestamp = p_remaining_instead_of_elapsed ? 
-                        ("-" + (secPos - secLen) / -60 + ":" + String.format("%02d", -(secPos - secLen) % 60)) : 
-                        (secPos / 60 + ":" + String.format("%02d", secPos % 60));
-                    this.label_timelength = secLen / 60 + ":" + String.format("%02d", secLen % 60);
+                        ("-" + seconds_to_time(-((player.seq.getMicrosecondPosition() / 1000000) - (player.seq.getMicrosecondLength() / 1000000)))) : 
+                        seconds_to_time(player.seq.getMicrosecondPosition() / 1000000);
+                    this.label_timelength = seconds_to_time(player.seq.getMicrosecondLength() / 1000000);
                 }
+                sep = " / ";
             }
         }
         else {
@@ -536,16 +539,31 @@ class PlayerDisplay {
             
             if (parent.playing_state == -1) return;
             
+            if (win_plist != null && !dragged) {
+                if (b_prev.collided()) {
+                    win_plist.previous();
+                }
+                
+                else if (b_next.collided()) {
+                    win_plist.next();
+                }
+            }
+            
+            if (has_seeked_via_scrolling) {
+                has_seeked_via_scrolling = false;
+                return;
+            }
+            
+            handle_no = collided_loopset_bar();
+            
             if (collided_posbar()) {
                 if (parent.playing_state == -1) return;
                 int new_pos = int( map(mouseX, x + POS_X_POSBAR, x + POS_X_POSBAR + WIDTH_POSBAR, 0, parent.seq.getTickLength()) );
                 int snap = 2 * (player.is_song_long() ? 2 : 1);
-                parent.setTicks(snap_number(new_pos, player.midi_resolution*snap));
+                parent.set_ticks(snap_number(new_pos, player.midi_resolution*snap));
                 return;
             }
             
-            int handle_no = collided_loopset_bar();
-            is_dragging_loopbar = handle_no != 0 && mousePressed;
             if (handle_no != 0) {
                 try {
                     int snap = 2 * (player.is_song_long() ? 2 : 1);
@@ -556,22 +574,28 @@ class PlayerDisplay {
                 }
                 catch (IllegalArgumentException iae) { }
             }
-            
-            if (win_plist != null && !dragged) {
-                if (b_prev.collided()) {
-                    win_plist.previous();
-                }
-                
-                else if (b_next.collided()) {
-                    win_plist.next();
-                }
-            }
         }
         
         else if (mouseButton == RIGHT) {
             if (b_loop.collided() && !dragged) {
                 parent.reset_looppoints();
             }
+        }
+    }
+    
+    
+    void scroll(int count) {
+        if (parent.playing_state == -1) return;
+        has_seeked_via_scrolling = true;
+        
+        if (collided_posbar()) parent.set_ticks(parent.seq.getTickPosition() + count);
+        else {
+            int handle_no = collided_loopset_bar();
+            try {
+                if (handle_no == -1) parent.seq.setLoopStartPoint((long)constrain(parent.seq.getLoopStartPoint() + count, 0, parent.seq.getTickLength()));
+                else if (handle_no == 1) parent.seq.setLoopEndPoint((long)constrain(parent.seq.getLoopEndPoint() + count, 0, parent.seq.getTickLength()));
+            }
+            catch (IllegalArgumentException iae) { }
         }
     }
     
@@ -598,10 +622,10 @@ class PlayerDisplay {
             int auxX = x + POS_X_POSBAR + WIDTH_POSBAR/2;
             int auxY = POS_Y_POSBAR + 9;
             fill(t.theme[4]);
-            text(label_timestamp + " / " + label_timelength, auxX, auxY);
+            text(label_timestamp + sep + label_timelength, auxX, auxY);
             clip(x+1 + POS_X_POSBAR, 1 + POS_Y_POSBAR, (WIDTH_POSBAR-1) * meter_midi_pos, HEIGHT_POSBAR-1);
             fill(t.theme[0]);
-            text(label_timestamp + " / " + label_timelength, auxX, auxY);
+            text(label_timestamp + sep + label_timelength, auxX, auxY);
             noClip();
             //outlinedText(label_timestamp + " / " + label_timelength, auxX, auxY, t.theme[4], t.theme[0] - color(0x40000000));
             if (show_key_hints) {
@@ -618,6 +642,7 @@ class PlayerDisplay {
         // Markers
             for (long marker : player.marker_timestamps) {
                 float marker_percent = map(marker, 0, parent.seq.getTickLength(), 0.0, 1.0);
+                if (marker_percent == 0.0 || marker_percent == 1.0) continue;
                 stroke(t.theme[0]);
                 float line_x = map(marker_percent, 0.0, 1.0, x+1 + POS_X_POSBAR, x+1 + POS_X_POSBAR + WIDTH_POSBAR);
                 line(line_x, POS_Y_POSBAR - 6, line_x, POS_Y_POSBAR - 2);

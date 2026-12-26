@@ -120,7 +120,7 @@ public class PlaylistModule extends PApplet {
             this.rect(14, ITEM_UI_HEIGHT * (1.8 - scroll_offset), this.width - 28, ITEM_UI_HEIGHT * items.size(), 6, 6, 6, 6);
             
             for (int i = 0; i < items.size(); i++) {
-                if (i < scroll_offset || i > how_many_fit) continue;
+                if (i < scroll_offset - 2 || i > how_many_fit + scroll_offset) continue;
                 float y = ITEM_UI_HEIGHT * (1.8 + i - scroll_offset);
                 if (i == current_item) {
                     this.fill(t.theme[3]);

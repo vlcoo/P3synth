@@ -8,6 +8,11 @@ boolean file_is_extension(File file, List possible_extensions) {
 }
 
 
+String seconds_to_time(long ms) {
+    return ms / 60 + ":" + String.format("%02d", ms % 60);
+}
+
+
 int snap_number(int num, int mult) {
     if (mult == 0) return num;
     return ((num + mult - 1) / mult) * mult;
@@ -21,10 +26,10 @@ float snap_number(float num, float mult) {
 
 
 long snap_number(long num, HashSet<Long> array) {
-    float distance = 1000;
+    long distance = Long.MAX_VALUE;
     long snapped = num;
     for (long i : array) {
-        float num_distance = abs(i - num);
+        long num_distance = Math.abs(i - num);
         if (num_distance < distance) {
             snapped = i;
             distance = num_distance;

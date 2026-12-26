@@ -519,6 +519,7 @@ void mousePressed() {
     else if (b_browse_p_soundfont.collided()) curr_mid_pressed = b_browse_p_soundfont;
     
     if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
+    player.disp.handle_no = player.disp.collided_loopset_bar();
 }
 
 
@@ -621,6 +622,7 @@ public void mouseWheel(MouseEvent e) {
     if (expanded && mouseX > 724 && menus_need_scrolling.contains(side_menu) && scroll_length > 388) {
         scroll_target = constrain(scroll_target + e.getCount() * 56, 0, scroll_length - 388);
     }
+    else player.disp.scroll(-e.getCount());
 }
 
 

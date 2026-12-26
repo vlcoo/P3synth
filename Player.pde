@@ -65,9 +65,10 @@ class Player {
         create_visualizer(true);
         create_display(0, 318);
         
+        open_devices();
         boolean loop = prefs.getBoolean("remember looping", false);
         disp.b_loop.set_pressed(loop);
-        open_devices();
+        seq.setLoopCount(loop ? -1 : 0);
         set_seq_synth(prefs.getBoolean("remember synth", true));
         if (system_synth && !p_default_soundfont.isEmpty()) load_soundfont(new File(p_default_soundfont), false);
     }
@@ -183,7 +184,7 @@ class Player {
             
             midi_resolution = mid.getResolution();
             curr_filepath = filepath;
-            setTicks(0);
+            set_ticks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
             cut_reverb();
             send_volume_msg();
@@ -199,6 +200,7 @@ class Player {
             return exception_to_human(ioe);
         }
         
+        marker_timestamps.add(0l);
         for (Track track : mid.getTracks()) {
             for (int i = 0; i < track.size(); i++) {
                 MidiEvent e = track.get(i);
@@ -213,6 +215,7 @@ class Player {
                 }
             }
         }
+        marker_timestamps.add(seq.getTickLength());
         
         return "";
     }
@@ -255,9 +258,9 @@ class Player {
     
     void reload_curr_file(boolean from_looppoint) {
         if (from_looppoint)
-            setTicks(seq.getLoopStartPoint());
+            set_ticks(seq.getLoopStartPoint());
         else {
-            setTicks(0);
+            set_ticks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
             clear_meta_msgs();
         }
@@ -379,7 +382,7 @@ class Player {
             play_file(curr_filepath, playing_state_before == 0);
             seq.setLoopStartPoint(prev_looppoints[0]);
             seq.setLoopEndPoint(prev_looppoints[1]);
-            setTicks(prev_ticks);
+            set_ticks(prev_ticks);
             if (playing_state_before == 0) set_playing_state(0);
             popup_time = 120;
             popup = "MIDI device has reset!!";
@@ -446,7 +449,7 @@ class Player {
     }
     
     
-    void setTicks(long ticks) {
+    void set_ticks(long ticks) {
         seq.setTickPosition(ticks);
         meta_curr_track = 1;
     }
@@ -496,7 +499,7 @@ class Player {
     
     void reset_all_params() {
         for (ChannelOsc c : channels) c.reset_params();
-        setTicks(0);
+        set_ticks(0);
         
         clear_meta_msgs();
         clear_metadata_map_keep_sf();
@@ -657,11 +660,9 @@ class Player {
             }
             
             else if (msg instanceof SysexMessage) {
-                SysexMessage event = (SysexMessage) msg;
-                byte[] data = event.getData();
-                set_params_from_sysex(event.getData());
-                if (data.length >= 4 && data[3] == 1) return;
-                else rec.send(msg, timeStamp);
+                set_params_from_sysex(((SysexMessage) msg).getData());
+                /*if (data.length >= 3 && data[3] == 1) return;
+                rec.send(msg, timeStamp);*/
             }
             
             else {
