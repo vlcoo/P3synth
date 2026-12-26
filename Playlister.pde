@@ -114,11 +114,13 @@ public class PlaylistModule extends PApplet {
             text(custom_msg, this.width/2, this.height/2);
         }
         else {
+            float how_many_fit = (this.height-92) / ITEM_UI_HEIGHT;
             this.stroke(t.theme[0]);
             this.fill(t.theme[1]);
             this.rect(14, ITEM_UI_HEIGHT * (1.8 - scroll_offset), this.width - 28, ITEM_UI_HEIGHT * items.size(), 6, 6, 6, 6);
             
             for (int i = 0; i < items.size(); i++) {
+                if (i < scroll_offset || i > how_many_fit) continue;
                 float y = ITEM_UI_HEIGHT * (1.8 + i - scroll_offset);
                 if (i == current_item) {
                     this.fill(t.theme[3]);
@@ -139,7 +141,6 @@ public class PlaylistModule extends PApplet {
                 items.get(i).button_delete.redraw_at_pos(this.width - 40, (int) y + 6, this);
             }
             
-            float how_many_fit = (this.height-92) / ITEM_UI_HEIGHT;
             if (how_many_fit < items.size()) {
                 float scrollbar_height = (how_many_fit / items.size() * (this.height-92));
                 float scrollbar_y = constrain(map(scroll_offset, 0.0, items.size() - how_many_fit, 46, this.height-46-scrollbar_height), 46, this.height-46-scrollbar_height);
