@@ -206,10 +206,10 @@ public class PlaylistModule extends PApplet {
         Button b5 = new Button("saveM3U", "Save");
         Button b6 = new Button("loadM3U", "Load");
         Button[] bs = new Button[] {b1, b4};
-        buttons_top = new ButtonToolbar(66, 12, 1.8, 0, bs);
+        buttons_top = new ButtonToolbar(66, 9, 1.8, 0, bs);
         bs = new Button[] {b2, b5, b6};
         buttons_bottom = new ButtonToolbar(42, this.height - 40, 1.6, 0, bs);
-        b_pin = new Button(this.width - 28, 16, "pin", "Pin");
+        b_pin = new Button(this.width - 29, 7, "pin", "Pin");
         b_pin.w = 22;
         b_pin.h = 22;
     }
@@ -227,14 +227,14 @@ public class PlaylistModule extends PApplet {
         int y = this.parentFrame.getY();
         no_space_on_left = x < this.width;
         this.getSurface().setLocation((no_space_on_left ? x + parentFrame.getWidth() - 16 : x - this.width - 2), (y));
-        if (b_pin != null) b_pin.set_pos(no_space_on_left ? 6 : this.width - 28, 16);
+        if (b_pin != null) b_pin.set_pos(no_space_on_left ? 7 : this.width - 29, 7);
     }
     
     
     public void refresh_positions_after_resize() {
-        buttons_top.set_pos(this.width/2 - 40, 12);
+        buttons_top.set_pos(this.width/2 - 40, 9);
         buttons_bottom.set_pos(this.width/2 - 60, this.height - 40);
-        b_pin.set_pos(no_space_on_left ? 6 : this.width - 28, 16);
+        b_pin.set_pos(no_space_on_left ? 7 : this.width - 29, 7);;
     }
     
     

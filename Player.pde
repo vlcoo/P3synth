@@ -6,6 +6,10 @@ import javax.sound.sampled.SourceDataLine;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import java.nio.charset.*;
+import java.nio.ByteBuffer;
+
+final Charset WINDOWS_1252 = Charset.forName("windows-1252");
 
 
 class Player {
@@ -38,6 +42,7 @@ class Player {
     boolean vu_anim_returning = false;
     float osc_synth_volume_mult = 1.0;
     boolean locked_vis_redraw = false;
+    boolean is_loading = false;
     
     // values to be read by the display...
     String history_text_messages = "";              // keeping track of every text (meta) msg gotten
@@ -104,14 +109,13 @@ class Player {
     }
     
     
-    protected String bytes_to_text(byte[] arr) {
-        String text = "";
-        
-        for (byte b : arr) {
-            if (b >= 0) text += Character.toString((char) b);
-            else text += "×";
+    String bytes_to_text(byte[] arr) {
+        String text;
+        try {
+            text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(arr)).toString();
+        } catch (CharacterCodingException e) {
+            text = new String(arr, WINDOWS_1252);
         }
-        
         return text.trim().replace("\n", "");
     }
     
@@ -171,6 +175,7 @@ class Player {
     
     
     String play_file(String filepath, boolean keep_paused) {
+        is_loading = true;
         set_playing_state(-1);
         File file = new File(filepath);
         if (system_synth && p_autoload_sf) try_match_soundfont(filepath);
@@ -180,7 +185,7 @@ class Player {
             num_tracks = mid.getTracks().length;
             mid.createTrack();
             seq.setSequence(mid);
-            if (seq.getTempoInBPM() >= TEMPO_LIMIT) throw new InvalidMidiDataException();
+            //if (seq.getTempoInBPM() >= TEMPO_LIMIT) throw new InvalidMidiDataException();
             
             midi_resolution = mid.getResolution();
             curr_filepath = filepath;
@@ -191,12 +196,15 @@ class Player {
             set_playing_state(keep_paused ? 0 : 1);
         }
         catch(InvalidMidiDataException imde) {
+            is_loading = false;
             return "Invalid MIDI data!";
         }
         catch(FileNotFoundException ioe) {
+            is_loading = false;
             return "File disappeared...";
         }
         catch(IOException ioe) {
+            is_loading = false;
             return exception_to_human(ioe);
         }
         
@@ -217,6 +225,7 @@ class Player {
         }
         marker_timestamps.add(seq.getTickLength());
         
+        is_loading = false;
         return "";
     }
     
@@ -293,6 +302,7 @@ class Player {
     
     
     String load_soundfont(File file, boolean switch_mode) {
+        is_loading = true;
         int playing_state_before = playing_state;
         if (playing_state == 1) set_playing_state(0);
         try {
@@ -310,11 +320,14 @@ class Player {
             sf_metadata_map.put("Description", sf.getDescription());
         }
         catch (InvalidMidiDataException imd) {
+            is_loading = false;
             return "Invalid SF data!";
         }
         catch (IOException ioe) {
+            is_loading = false;
             return exception_to_human(ioe);
         }
+        is_loading = false;
         return "";
     }
     

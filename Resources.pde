@@ -74,15 +74,15 @@ class ThemeEngine {
         // theme is an array of ints (colors in hex) in order: darker, dark, neutral, bright, brigthest, optional
         int[] theme_01 = {#000000, #5151cf, #809fff, #bfcfff, #ffffff};
         available_themes.put("Fresh Blue", theme_01);
-        int[] theme_03 = {#000000, #d50000, #ff5131, #ff867c, #ffffff};
+        int[] theme_03 = {#240506, #a80003, #df4247, #ff8587, #fbeaea};
         available_themes.put("Hot Red", theme_03);
-        int[] theme_04 = {#000000, #00b248, #00e676, #66ffa6, #ffffff};
+        int[] theme_04 = {#000000, #009248, #00e676, #66ffa6, #ffffff};
         available_themes.put("Crisp Green", theme_04);
-        int[] theme_06 = {#000000, #c6a700, #fdd835, #ffff6b, #ffffff};
+        int[] theme_06 = {#000000, #a68700, #fdd835, #ffff6b, #ffffff};
         available_themes.put("Summer Yellow", theme_06);
         int[] theme_02 = {#5c1f09, #b2593f, #df825f, #ffd2a2, #ffffff};
         available_themes.put("GX Peach", theme_02);
-        int[] theme_05 = {#000000, #575757, #888888, #cccccc, #ffffff};
+        int[] theme_05 = {#141414, #595959, #9e9e9e, #c9c9c9, #f2f2f2, #808080};
         available_themes.put("Metallic Grayscale", theme_05);
         int[] theme_07 = {#0a0c37, #375971, #ff9900, #5cecff, #f4ff61, #ff61c6};
         available_themes.put("Sick Gradient", theme_07);

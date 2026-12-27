@@ -39,11 +39,9 @@ abstract class ChannelDisplay {
     
     
     void update_all_values() {
-        Entry<Integer, Float> last_note = parent.get_last_note();
-        
         meter_ch_volume = parent.curr_global_amp * parent.amp_multiplier;
         try {
-            meter_velocity = last_note == null ? 0 : last_note.getValue();
+            meter_velocity = parent.last_note == null ? 0 : parent.last_note.getValue();
             meter_vu_target = parent.curr_global_amp * parent.amp_multiplier * meter_velocity;
         }
         catch (NullPointerException npe) {
@@ -72,7 +70,7 @@ abstract class ChannelDisplay {
         label_sostenuto_pedal = parent.sostenuto_pedal;
         label_soft_pedal = parent.soft_pedal;
         
-        int notecode = last_note == null ? -1 : last_note.getKey() - 21;
+        int notecode = parent.last_note == null ? -1 : parent.last_note.getKey() - 21;
         if (label_osc_type == 4) { if (notecode <= -1) label_note = "|  |"; else label_note = "/ \\"; }
         else {
             if (notecode < 0) label_note = "-";

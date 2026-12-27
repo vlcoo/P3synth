@@ -1,11 +1,12 @@
 import processing.sound.*;
-import java.util.ConcurrentModificationException;
 import java.util.Iterator;
+import java.util.concurrent.*;
 
 
 public class ChannelOsc {
     int id;
-    HashMap<Integer, RTSoundObject> current_notes;    // Pairs <note midi code, oscillator object>
+    ConcurrentHashMap<Integer, RTSoundObject> current_notes;    // Pairs <note midi code, oscillator object>
+    LinkedHashMap<Integer, Float> note_stack;
     float curr_global_amp = 1.0;    // channel volume (0.0 to 1.0)
     float amp_multiplier = 1.0;     // basically expression
     float curr_global_bend = 0.0;   // channel pitch bend (-curr_bend_range to curr_bend_range semitones)
@@ -27,22 +28,22 @@ public class ChannelOsc {
     
     // values to be read by the display...:
     int midi_program = 0;
-    LinkedHashMap<Integer, Float> last_note;
+    Entry<Integer, Float> last_note;
     
     
     ChannelOsc() {
-        current_notes = new HashMap<Integer, RTSoundObject>();
+        current_notes = new ConcurrentHashMap<Integer, RTSoundObject>();
         curr_holding = new ArrayList();
         curr_sostenuting = new ArrayList();
-        last_note = new LinkedHashMap<>();
+        note_stack = new LinkedHashMap<>();
     }
     
     
     ChannelOsc(int osc_type) {
-        current_notes = new HashMap<Integer, RTSoundObject>();
+        current_notes = new ConcurrentHashMap<Integer, RTSoundObject>();
         curr_holding = new ArrayList();
         curr_sostenuting = new ArrayList();
-        last_note = new LinkedHashMap<>();
+        note_stack = new LinkedHashMap<>();
         set_osc_type(osc_type);
     }
     
@@ -57,14 +58,8 @@ public class ChannelOsc {
         if (this.disp == null) return;
         this.disp.update_all_values();
         this.disp.redraw();    // draw meters with updated values
-        try {
-            for (RTSoundObject s : current_notes.values()) {
-                s.tick();
-            }
-        }
-        catch (ConcurrentModificationException cme) {
-            print("cme");
-            return;
+        for (RTSoundObject s : current_notes.values()) {
+            s.tick();
         }
     }
     
@@ -105,7 +100,8 @@ public class ChannelOsc {
         
         s.play();
         
-        last_note.put(note_code, amp);
+        note_stack.put(note_code, amp);
+        update_last_note();
     }
     
     
@@ -121,7 +117,8 @@ public class ChannelOsc {
         s.pan(curr_global_pan);
         s.amp(amp * 0.48 * curr_global_amp * amp_multiplier * (soft_pedal ? 0.5 : 1) * player.osc_synth_volume_mult);
         
-        last_note.put(note_code, amp);
+        note_stack.put(note_code, amp);
+        update_last_note();
     }
     
     
@@ -145,7 +142,8 @@ public class ChannelOsc {
             s.stop(force);
         }
         
-        last_note.remove(note_code);
+        note_stack.remove(note_code);
+        update_last_note();
     }
     
     
@@ -276,7 +274,8 @@ public class ChannelOsc {
         current_notes.clear();
         curr_holding.clear();
         curr_sostenuting.clear();
-        last_note.clear();
+        note_stack.clear();
+        update_last_note();
         if (id == 9) osc_type = 4;
         else osc_type = -1; 
         pulse_width = 0.5;
@@ -289,11 +288,11 @@ public class ChannelOsc {
     }
     
     
-    Entry<Integer, Float> get_last_note() {
-        Iterator<Entry<Integer, Float>> iterator = last_note.entrySet().iterator();
-        Entry<Integer, Float> lastElement = null;
-        while (iterator.hasNext()) { lastElement = iterator.next(); }
-        return lastElement;
+    private void update_last_note() {
+        Iterator<Entry<Integer, Float>> iterator = note_stack.entrySet().iterator();
+        Entry<Integer, Float> last = null;
+        while (iterator.hasNext()) { last = iterator.next(); }
+        last_note = last == null ? null : Map.entry(last.getKey(), last.getValue());
     }
 }
 

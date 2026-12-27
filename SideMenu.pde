@@ -176,7 +176,7 @@ void draw_side_menu() {
         int i = 0;
         boolean should_show_sf_map = player.system_synth && !player.sf_metadata_map.isEmpty();
         int separator_offset = 2;
-        try {
+        if (!player.is_loading) {
             for (Entry<String, String> pair : player.metadata_map.entrySet()) {
                 String v = pair.getValue();
                 textFont(fonts[2]);
@@ -200,9 +200,6 @@ void draw_side_menu() {
                     i++;
                 }
             }
-        }
-        catch (ConcurrentModificationException cme) {
-            println("cme on metamap");
         }
         fill(t.theme[4]);
         text("BPM", 774, 38 - scroll);
@@ -245,7 +242,7 @@ void draw_side_menu() {
 void check_side_menu_buttons(int mButton) {
     if (mButton == LEFT) {
         if (b_collapse.collided() && expanded) {
-            set_expanded(false);
+            set_side_menu("");
         }
         if (b_browse_p_soundfont.collided()) {
             chooser.setFileFilter(new FileNameExtensionFilter("Instrument patch files", "sf2", "dls"));
