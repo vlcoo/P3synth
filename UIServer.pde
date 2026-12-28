@@ -386,7 +386,7 @@ class PlayerDisplay {
     final int POS_X_MESSAGEBAR = 376;
     final int WIDTH_POSBAR = 294;
     final int WIDTH_MESSAGEBAR = 294;
-    final int HEIGHT_POSBAR = 18;
+    final int HEIGHT_POSBAR = 19;
     
     String label_filename = "";
     String label_dnd_msg = "";
@@ -618,7 +618,7 @@ class PlayerDisplay {
             textAlign(CENTER, CENTER);
             textFont(fonts[4]);
             int auxX = x + POS_X_POSBAR + WIDTH_POSBAR/2;
-            int auxY = POS_Y_POSBAR + 9;
+            int auxY = POS_Y_POSBAR + 10;
             fill(t.theme[4]);
             text(label_timestamp + sep + label_timelength, auxX, auxY);
             clip(x+1 + POS_X_POSBAR, 1 + POS_Y_POSBAR, (WIDTH_POSBAR-1) * meter_midi_pos, HEIGHT_POSBAR-1);

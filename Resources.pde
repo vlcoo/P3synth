@@ -1,3 +1,5 @@
+import static java.util.Map.entry;  
+
 java.util.List mid_extensions = Arrays.asList("mid", "midi", "kar");
 java.util.List sf_extensions = Arrays.asList("sf2", "dls");
 
@@ -123,7 +125,43 @@ int[] notecode_perc_relationship = {
 
 int note_code_to_percussion(int note_code) {
     return notecode_perc_relationship[constrain(note_code, 35, 81) - 35];
-}
+};
+
+
+Map<Integer, String> manufacturers = Map.ofEntries(
+    entry(0x010000, "Sequential Circuits"),
+    entry(0x040000, "Moog Music"),
+    entry(0x060000, "Lexicon Inc."),
+    entry(0x070000, "Kurzweil / Young Chang"),
+    entry(0x080000, "Fender"),
+    entry(0x0f0000, "Ensoniq"),
+    entry(0x100000, "Oberheim / Gibson Labs"),
+    entry(0x110000, "Apple"),
+    entry(0x180000, "E-mu"),
+    entry(0x330000, "Clavia Digital Instruments"),
+    entry(0x3e0000, "Waldorf Electronics GmbH"),
+    entry(0x400000, "Kawai Musical Instruments MFG. CO. Ltd"),
+    entry(0x410000, "Roland Corporation"),
+    entry(0x420000, "Korg Inc."),
+    entry(0x430000, "Yamaha Corporation"),
+    entry(0x440000, "Casio Computer Co. Ltd"),
+    entry(0x470000, "Akai Electric Co. Ltd."),
+    entry(0x4b0000, "Fujitsu Limited"),
+    entry(0x4c0000, "Sony Corporation"),
+    entry(0x00000e, "Alesis Studio Electronics"),
+    entry(0x00003b, "Mark Of The Unicorn"),
+    entry(0x00003f, "Ad Lib. Inc."),
+    entry(0x000041, "Microsoft"),
+    entry(0x000042, "Mindscape (Software Toolworks)"),
+    entry(0x000105, "M-Audio (Midiman)"),
+    entry(0x002029, "Focusrite / Novation"),
+    entry(0x002032, "Behringer GmbH"),
+    entry(0x002033, "Access Music Electronics"),
+    entry(0x00206b, "Arturia"),
+    entry(0x002076, "Teenage Engineering"),
+    entry(0x002109, "Native Instruments"),
+    entry(0x00211d, "Ableton")
+);
 
 
 ChannelDisplay get_new_display(ChannelDisplayTypes type, int id, ChannelOsc obj) {
@@ -237,7 +275,7 @@ Sequence beat_swap_sequence(Sequence og_seq, int swap_a, int swap_b) {
         }
     }
     
-    try_play_file(save_sequence_to_file(og_seq));
+    //try_play_file(save_sequence_to_file(og_seq));
     return og_seq;
 }
 

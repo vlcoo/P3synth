@@ -42,7 +42,6 @@ class Player {
     boolean vu_anim_returning = false;
     float osc_synth_volume_mult = 1.0;
     boolean locked_vis_redraw = false;
-    boolean is_loading = false;
     
     // values to be read by the display...
     String history_text_messages = "";              // keeping track of every text (meta) msg gotten
@@ -59,6 +58,7 @@ class Player {
     String time_signature = "-";
     String key_signature = "-";
     String manufacturer = DEFAULT_EMPTY_MANUFACTURER;
+    int gm_kind = 0;
     
     
     Player() {
@@ -121,25 +121,21 @@ class Player {
     
     
     protected void set_params_from_sysex(byte[] arr) {
-        int man_id = arr[0];
-        if (man_id < 0 || man_id == 127 || man_id == 126) return;
-        if (manufacturer.equals(DEFAULT_EMPTY_MANUFACTURER)) manufacturer = "";
-        
-        switch(man_id) {
-            case 67:        // Yamaha, XG
-            if (!manufacturer.contains("XG")) manufacturer += "XG ";
-            break;
-            
-            case 65:        // Roland, GS
-            if (!manufacturer.contains("GS")) manufacturer += "GS ";
-            break;
-            
-            default:        // check if GM or GM2
-            if (arr[2] == 9 && !manufacturer.contains("GM")) manufacturer += arr[3] == 1 ? "GM " : arr[3] == 3 ? "GM2 " : "";
-            // TODO placeholder, will add more later:
-            else manufacturer = "ID " + arr[0] + " " + arr[1] + " " + + arr[2] + " " + + arr[3] + " ";
-            break;
+        if (arr.length >= 4 && arr[2] == 9) {    // smells of GM msg...
+            gm_kind = arr[3] == 1 ? 1 : arr[3] == 2 ? 0 : arr[3] == 3 ? 2 : gm_kind;
+            return;
         }
+        
+        int man_id = arr[0];
+        if (man_id < 0 || man_id == 127 || man_id == 126 || man_id == 247) return;
+        
+        if (arr.length >= 3 && man_id == 0) {
+            man_id = arr[0] << 16 | arr[1] << 8 | arr[2];
+        }
+        else man_id = arr[0] << 16;
+        
+        manufacturer = manufacturers.get(man_id);
+        if (manufacturer == null) manufacturer = "Unk. manufacturer 0x" + Integer.toHexString(man_id);
     }
     
     
@@ -527,6 +523,7 @@ class Player {
         time_signature = "-";
         key_signature = "-";
         manufacturer = DEFAULT_EMPTY_MANUFACTURER;
+        gm_kind = 0;
         
         reset_looppoints();
     }

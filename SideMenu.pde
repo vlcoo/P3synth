@@ -156,23 +156,36 @@ void draw_side_menu() {
         }
         stroke(t.theme[0]);
         fill(t.theme[1]);
-        rect(722, 32 - scroll, 93, 18, 6, 0, 0, 0);
+        rect(722, 32 - scroll, player.gm_kind == 0 ? 79 : 120, 19, 6, 0, 0, 0);
         fill(t.theme[2]);
-        rect(815, 32 - scroll, 186, 18, 0, 6, 0, 0);
-        rect(722, 50 - scroll, 279, 18, 0, 0, 6, 6);
-        line(908, 32 - scroll, 908, 50 - scroll);
+        rect(842, 32 - scroll, 159, 19, 0, 6, 0, 0);
+        rect(722, 51 - scroll, 279, 19, 0, 0, 6, 6);
+        //line(843, 32 - scroll, 843, 51 - scroll);
+        line(922, 32 - scroll, 922, 51 - scroll);
         fill(t.theme[4]);
-        textFont(fonts[1]);
+        textFont(fonts[2]);
         textAlign(RIGHT, TOP);
-        text(floor(player.tempo), 768, 36 - scroll);
-        fill(t.theme[0]);
-        textFont(fonts[1]);
+        text(floor(player.tempo), 761, 37 - scroll);
         textAlign(CENTER, TOP);
-        text(player.time_signature, 861, 36 - scroll);
-        text(player.key_signature, 954, 36 - scroll);
+        if (player.gm_kind == 0) {
+            textFont(fonts[1]);
+            fill(t.theme[0]);
+            line(801, 32 - scroll, 843, 32 - scroll);
+            line(810, 35 - scroll, 833, 48 - scroll);
+            line(833, 35 - scroll, 810, 48 - scroll);
+            text("GM", 822, 37 - scroll);
+        }
+        else {
+            text("GM" + (player.gm_kind == 2 ? "2" : ""), 822, 37 - scroll);
+            textFont(fonts[1]);
+            fill(t.theme[0]);
+            line(801, 32 - scroll, 801, 51 - scroll);
+        }
+        text(player.key_signature, 882, 37 - scroll);
+        text(player.time_signature, 961, 37 - scroll);
         textAlign(LEFT, TOP);
         textFont(fonts[0]);
-        text(player.manufacturer, 728, 56 - scroll);
+        text(player.manufacturer, 728, 57 - scroll);
         int i = 0;
         boolean should_show_sf_map = player.system_synth && !player.sf_metadata_map.isEmpty();
         int separator_offset = 2;
@@ -202,7 +215,7 @@ void draw_side_menu() {
             }
         }
         fill(t.theme[4]);
-        text("BPM", 774, 38 - scroll);
+        text("BPM", 767, 39 - scroll);
         scroll_length = (i * 38) + 48 + (should_show_sf_map ? 10 : 0);
         break;
     }
@@ -244,34 +257,36 @@ void check_side_menu_buttons(int mButton) {
         if (b_collapse.collided() && expanded) {
             set_side_menu("");
         }
-        if (b_browse_p_soundfont.collided()) {
-            chooser.setFileFilter(new FileNameExtensionFilter("Instrument patch files", "sf2", "dls"));
-            if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
-               save_p("sf path", chooser.getSelectedFile().getPath());
+        if (side_menu == "settings") {
+            if (b_browse_p_soundfont.collided()) {
+                chooser.setFileFilter(new FileNameExtensionFilter("Instrument patch files", "sf2", "dls"));
+                if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                   save_p("sf path", chooser.getSelectedFile().getPath());
+                }
             }
+            if (b_check_autoload.collided()) save_p("autoload sf", !p_autoload_sf);
+            if (b_check_recursive.collided()) save_p("recursive folder", !p_recursive_folder);
+            if (b_check_interpolation.collided()) save_p("point interpolation", !p_point_interpolation);
+            
+            Button setting_b = buttons_theme.get_collided();
+            if (setting_b != null) save_p("theme", setting_b.label);
+            setting_b = buttons_visualizer.get_collided();
+            if (setting_b != null && !setting_b.label.equals(p_visualizer)) save_p("viz style v2", setting_b.label);
+            setting_b = buttons_decay.get_collided();
+            if (setting_b != null) save_p("meter decay", setting_b.label);
+            setting_b = buttons_time1.get_collided();
+            if (setting_b != null) save_p("ticks timer", setting_b.label == "ticks");
+            setting_b = buttons_time2.get_collided();
+            if (setting_b != null) save_p("remaining timer", setting_b.label == "Remain");
+            setting_b = buttons_notes1.get_collided();
+            if (setting_b != null) save_p("note name kind", setting_b.label);
+            setting_b = buttons_notes2.get_collided();
+            if (setting_b != null) save_p("note accidental kind", setting_b.label);
         }
-        if (b_check_autoload.collided()) save_p("autoload sf", !p_autoload_sf);
-        if (b_check_recursive.collided()) save_p("recursive folder", !p_recursive_folder);
-        if (b_check_interpolation.collided()) save_p("point interpolation", !p_point_interpolation);
-        
-        Button setting_b = buttons_theme.get_collided();
-        if (setting_b != null) save_p("theme", setting_b.label);
-        setting_b = buttons_visualizer.get_collided();
-        if (setting_b != null && !setting_b.label.equals(p_visualizer)) save_p("viz style v2", setting_b.label);
-        setting_b = buttons_decay.get_collided();
-        if (setting_b != null) save_p("meter decay", setting_b.label);
-        setting_b = buttons_time1.get_collided();
-        if (setting_b != null) save_p("ticks timer", setting_b.label == "ticks");
-        setting_b = buttons_time2.get_collided();
-        if (setting_b != null) save_p("remaining timer", setting_b.label == "Remain");
-        setting_b = buttons_notes1.get_collided();
-        if (setting_b != null) save_p("note name kind", setting_b.label);
-        setting_b = buttons_notes2.get_collided();
-        if (setting_b != null) save_p("note accidental kind", setting_b.label);
     }
     
     else if (mButton == RIGHT) {
-        if (b_browse_p_soundfont.collided()) save_p("sf path", "");
+        if (side_menu == "settings" && b_browse_p_soundfont.collided()) save_p("sf path", "");
     }
 }
 

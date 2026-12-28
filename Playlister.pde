@@ -39,7 +39,7 @@ public class PlaylistModule extends PApplet {
     
     
     public void settings() {
-        String s = prefs.get("remember queue winsize", "210 420");
+        String s = prefs.get("remember queue winsize", "210 424");
         this.size(Integer.parseInt(s.split(" ")[0]), Integer.parseInt(s.split(" ")[1]));
     }
     
