@@ -1,12 +1,13 @@
-import static java.util.Map.entry;  
+import static java.util.Map.entry;
 
-java.util.List mid_extensions = Arrays.asList("mid", "midi", "kar");
-java.util.List sf_extensions = Arrays.asList("sf2", "dls");
+FileNameExtensionFilter mid_extensions = new FileNameExtensionFilter("MIDI files", "mid", "midi", "kar");
+FileNameExtensionFilter sf_extensions = new FileNameExtensionFilter("Instrument patch files", "sf2", "dls");
+FileNameExtensionFilter playlist_extensions = new FileNameExtensionFilter("Playlist files", "m3u");
 
 
-boolean file_is_extension(File file, List possible_extensions) {
+boolean file_is_extension(File file, String[] possible_extensions) {
     String path = file.getAbsolutePath();
-    return possible_extensions.contains(path.toLowerCase().substring(path.lastIndexOf('.') + 1));
+    return Arrays.asList(possible_extensions).contains(path.toLowerCase().substring(path.lastIndexOf('.') + 1));
 }
 
 
@@ -334,4 +335,34 @@ String wrap_line(String s, int n) {
     }
     return so;
 }
-        
+
+
+HashMap<String, PImage> graphics_cache = new HashMap<>();
+PImage loadImageCached(String path) {
+    var img = graphics_cache.get(path);
+    if (img == null) {
+        img = loadImage(path);
+        graphics_cache.put(path, img);
+    }
+    return img;
+}
+
+
+boolean choose_file(FileNameExtensionFilter file_filter, boolean save) {
+    if (!lazy_chooser || chooser == null) setup_file_chooser();
+    chooser.removeChoosableFileFilter(chooser.getFileFilter());
+    chooser.setFileFilter(file_filter);
+    chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+    chooser.setMultiSelectionEnabled(false);
+    return (save ? chooser.showSaveDialog(frame) : chooser.showOpenDialog(frame)) == JFileChooser.APPROVE_OPTION;
+}
+
+
+boolean choose_files(FileNameExtensionFilter file_filter) {
+    if (!lazy_chooser || chooser == null) setup_file_chooser();
+    chooser.removeChoosableFileFilter(chooser.getFileFilter());
+    chooser.setFileFilter(file_filter);
+    chooser.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
+    chooser.setMultiSelectionEnabled(true);
+    return chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION;
+}

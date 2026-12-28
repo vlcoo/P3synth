@@ -193,7 +193,7 @@ void draw_side_menu() {
         int separator_offset = 2;
         try {
             for (Entry<String, String> pair : player.metadata_map.entrySet()) {
-                String v = pair.getValue().trim();
+                String v = pair.getValue();
                 if (v == null || v.isEmpty()) continue;
                 textFont(fonts[2]);
                 text(pair.getKey(), 722, 80 + (i*38) - scroll);
@@ -207,7 +207,7 @@ void draw_side_menu() {
                 float line_y = 77 + (i*38) - scroll + separator_offset;
                 line(738, line_y, 986, line_y);
                 for (Entry<String, String> pair : player.sf_metadata_map.entrySet()) {
-                    String v = pair.getValue().trim();
+                    String v = pair.getValue();
                     if (v == null || v.isEmpty()) continue;
                     textFont(fonts[2]);
                     text(pair.getKey(), 722, 90 + (i*38) - scroll);
@@ -265,8 +265,7 @@ void check_side_menu_buttons(int mButton) {
         }
         if (side_menu == "settings") {
             if (b_browse_p_soundfont.collided()) {
-                chooser.setFileFilter(new FileNameExtensionFilter("Instrument patch files", "sf2", "dls"));
-                if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                if (choose_file(sf_extensions, false)) {
                    save_p("sf path", chooser.getSelectedFile().getPath());
                 }
             }

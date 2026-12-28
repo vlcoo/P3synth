@@ -1,10 +1,13 @@
 import java.util.Arrays;
+import javax.swing.UIManager;
+import javax.swing.UIManager.*;
 
 enum ChannelDisplayTypes {
     VUWindows, VerticalBars
 }
 
 final float SCROLL_LERP_QUICKNESS = 0.5; 
+
 
 
 abstract class ChannelDisplay {
@@ -672,7 +675,7 @@ class PlayerDisplay {
             textAlign(CENTER, TOP);
             text(
                 "• Soundfont •\n" + 
-                (parent.system_synth ? ("Java synth:\n" + player.sf_filename) : "\nOsc synth"),
+                (parent.system_synth ? ("\n" + player.sf_filename) : "Built-in\nOsc synth"),
                 644, 16
             );
             if (show_key_hints) text("F4 / s", 644, 52);
@@ -847,7 +850,7 @@ class Button {
     
     
     void load_textures() {
-        texture = loadImage("buttons/" + icon_filename + ".png");
+        texture = loadImageCached("buttons/" + icon_filename + ".png");
     }
     
     

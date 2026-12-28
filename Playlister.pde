@@ -109,7 +109,7 @@ public class PlaylistModule extends PApplet {
             textAlign(CENTER, CENTER);
             
             // too many words? idk
-            if (dnd.draggedKind == "") custom_msg = (show_key_hints ? "Press 'a'\nto add a file..." : "Drag and drop\na file or folder\nto add...");
+            if (dnd.draggedKind == "") custom_msg = (show_key_hints ? "Press 'a'\nto add files\nor a folder..." : "Drag and drop\na file or folder\nto add...");
             else custom_msg = "OK!\n" + dnd.draggedKind;
             text(custom_msg, this.width/2, this.height/2);
         }
@@ -176,8 +176,14 @@ public class PlaylistModule extends PApplet {
             }
             else {
                 active = true;
-                File f = items.get(current_item).file;
-                if (player.playing_state == -1 || !player.curr_filepath.equals(f.getAbsolutePath())) try_play_file(f, true);
+                PlaylistItem item = items.get(current_item);
+                if (player.playing_state == -1 || !player.curr_filepath.equals(item.file.getAbsolutePath())) {
+                    if (!try_play_file(item.file, true)) {
+                        popup = check_and_shrink_string(items.get(current_item).filename, 32) + "\ncouldn't be played, so it was removed";
+                        popup_time = 120;
+                        remove_item(item);
+                    }
+                }
             }
         }
         
@@ -253,9 +259,8 @@ public class PlaylistModule extends PApplet {
         int prev_item_count = items.size();
         
         if (key == 'a') {
-            chooser.setFileFilter(new FileNameExtensionFilter("MIDI files", "mid", "midi"));
-            if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
-               try_add_file(chooser.getSelectedFile(), false);
+            if (choose_files(mid_extensions)) {
+               try_add_files(Arrays.asList(chooser.getSelectedFiles()));
             }
         }
         
@@ -354,8 +359,7 @@ public class PlaylistModule extends PApplet {
                     popup = "Can't save!\nPlaylist is empty.";
                 }
                 else {
-                    chooser.setFileFilter(new FileNameExtensionFilter("Playlist files", "m3u"));
-                    if (chooser.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                    if (choose_file(playlist_extensions, true)) {
                        String msg = save_as_m3u(chooser.getSelectedFile(), JOptionPane.showInputDialog(frame, "Playlist title?"));
                         if (!msg.equals("")) popup = "Can't save!\n" + msg;
                     }
@@ -363,8 +367,7 @@ public class PlaylistModule extends PApplet {
             }
             
             else if (buttons_bottom.collided("Load", this)) {
-                chooser.setFileFilter(new FileNameExtensionFilter("Playlist files", "m3u"));
-                if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                if (choose_file(playlist_extensions, false)) {
                     this.cursor(WAIT);
                     String msg = load_m3u(chooser.getSelectedFile());
                     if (!msg.equals("")) popup = "Can't load!\n" + msg;
@@ -423,7 +426,7 @@ public class PlaylistModule extends PApplet {
     }
     
     
-    void try_add_file(File file, boolean silently) {
+    void try_add_file(File file) {
         if (file == null) return;
         
         if (file.isDirectory()) {
@@ -443,12 +446,7 @@ public class PlaylistModule extends PApplet {
         }
         
         else {
-            if (!is_valid_midi(file)) {
-                if (!silently) popup = "Unreadable file!";
-                return;
-            }
-            
-            items.add(new PlaylistItem(file));
+            if (file_is_extension(file, mid_extensions.getExtensions())) items.add(new PlaylistItem(file));
         }
     }
     
@@ -457,7 +455,7 @@ public class PlaylistModule extends PApplet {
         int prev_item_count = items.size();
         popup = "Adding files...";
         for (File file : files) {
-            try_add_file(file, true);
+            try_add_file(file);
         }
         popup = "";
         if (items.size() == prev_item_count) popup = "None of the files were valid MIDIs.";
@@ -470,7 +468,7 @@ public class PlaylistModule extends PApplet {
         try (Stream<Path> stream = recursive ? Files.walk(folder.toPath(), 4) : Files.list(folder.toPath())) {
             stream.filter(Files::isRegularFile).forEach( (k) -> {
                 File f = k.toFile();
-                if (file_is_extension(f, mid_extensions)) {
+                if (file_is_extension(f, mid_extensions.getExtensions())) {
                     PlaylistItem i = new PlaylistItem(f);
                     aux.add(i);
                 }
@@ -549,7 +547,7 @@ public class PlaylistModule extends PApplet {
                 catch (InvalidPathException | NullPointerException pex) { continue; }
                 
                 File f = new File(l);
-                if (f.exists() && file_is_extension(f, mid_extensions)) files.add(f);
+                if (f.exists() && file_is_extension(f, mid_extensions.getExtensions())) files.add(f);
                 
                 l = reader.readLine();
             }
@@ -564,20 +562,6 @@ public class PlaylistModule extends PApplet {
         try_add_files(files);
         return "";
     }
-}
-
-
-boolean is_valid_midi(File mid) {
-    try {
-        MidiSystem.getSequence(mid);
-    }
-    catch (InvalidMidiDataException imde) {
-        return false;
-    }
-    catch (IOException ioe) {
-        return false;
-    }
-    return true;
 }
 
 

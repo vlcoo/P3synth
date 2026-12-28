@@ -73,6 +73,9 @@ void store_control_memory() {
         prefs.putBoolean("remember queue shuffle", win_plist.shuffled);
         prefs.putBoolean("remember queue pinned", win_plist.pinned);
     }
+    if (chooser != null) {
+        prefs.put("remember chooser folder", chooser.getCurrentDirectory().getPath());
+    }
 }
 
 

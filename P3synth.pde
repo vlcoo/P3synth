@@ -16,7 +16,7 @@ import java.util.Locale;
 
 final processing.core.PApplet PARENT = this;
 final float VERCODE = 30.01;
-final float OVERALL_VOL = 0.8;
+final float OVERALL_VOL = 0.9;
 final float HIRES_MULT = 2;
 final String DEFAULT_STOPPED_MSG = "Drag and drop a file to play...";
 
@@ -46,6 +46,10 @@ boolean expanded = false;
 String popup = "";
 int popup_time = -1;
 JFileChooser chooser;
+
+boolean lazy_chooser = false;
+boolean lazy_samples = false;
+boolean lazy_sf = false;
 
 static {
     System.setProperty("sun.java2d.uiScale", "1.00");
@@ -95,7 +99,6 @@ void setup() {
     setup_alt_resources();
     setup_side_menu();
     
-    chooser = new JFileChooser();
     player = new Player();
     dnd = new PlayerDropper(this, DropperType.Player);
     dnd.setDefaultActions(DnDConstants.ACTION_MOVE);
@@ -215,11 +218,18 @@ boolean setup_process_lock() {
 }
 
 
+void setup_file_chooser() {
+    chooser = new JFileChooser();
+    chooser.setAcceptAllFileFilterUsed(false);
+    chooser.setCurrentDirectory(new File(prefs.get("remember chooser folder", "")));
+    javax.swing.Action a = chooser.getActionMap().get("viewTypeDetails");
+    if (a != null) a.actionPerformed(null);
+    lazy_chooser = true;
+}
+
+
 void setup_alt_resources() {
     samples = new SoundFile[4];
-    for (int i = 1; i <= samples.length; i++) {
-        samples[i-1] = new SoundFile(PARENT, "samples/" + i + ".wav");
-    }
     
     key_transforms.put("Major", new int[] {-1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
     key_transforms.put("Minor", new int[] {-1, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0});
@@ -401,8 +411,7 @@ void keyPressed() {
     }
     
     else if (key == 'o') {
-        chooser.setFileFilter(new FileNameExtensionFilter("MIDI files", "mid", "midi"));
-        if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+        if (choose_file(mid_extensions, false)) {
             cursor(WAIT);
             try_play_file(chooser.getSelectedFile());
             cursor(ARROW);
@@ -426,8 +435,7 @@ void keyPressed() {
     }
     
     else if (key == 's') {
-        chooser.setFileFilter(new FileNameExtensionFilter("Instrument patch files", "sf2", "dls"));
-        if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+        if (choose_file(sf_extensions, false)) {
             cursor(WAIT);
             try_load_sf(chooser.getSelectedFile());
             cursor(ARROW);
@@ -572,7 +580,7 @@ void mouseReleased() {
         }
         
         else if (player.disp.collided_sfload_rect()) {
-            if (!player.system_synth && player.sf_filename.equals("Default") && !prefs.getBoolean("dismiss sf tip", false)) {
+            if (!player.system_synth && (player.sf_filename.equals("Default") || player.sf_filename.equals("None")) && !prefs.getBoolean("dismiss sf tip", false)) {
                 popup = "Tip: drag and drop a\nsoundfont file to load it!";
                 prefs.putBoolean("dismiss sf tip", true);
             }
@@ -645,7 +653,7 @@ class PlayerDropper extends DropTarget {
                 File f = list.get(0);
                 if (f.isDirectory()) draggedKind = "Play folder";
                 else {
-                    if (file_is_extension(f, mid_extensions)) {
+                    if (file_is_extension(f, mid_extensions.getExtensions())) {
                         switch (type) {
                             case Player:
                                 draggedKind = "Play MIDI";
@@ -655,7 +663,7 @@ class PlayerDropper extends DropTarget {
                                 break;
                         }
                     }
-                    else if (file_is_extension(f, sf_extensions)) draggedKind = "Load Soundfont";
+                    else if (file_is_extension(f, sf_extensions.getExtensions())) draggedKind = "Load Soundfont";
                 }
             }
             else if (list.size() > 1) {
@@ -689,22 +697,22 @@ class PlayerDropper extends DropTarget {
                 File f = list.get(0);
                 if (f.isDirectory()) {
                     if (win_plist == null || !win_plist.selfFrame.isVisible()) toggle_playlist_win();
-                    win_plist.try_add_file(f, false);
+                    win_plist.try_add_file(f);
                 }
                 else {
-                    if (file_is_extension(f, mid_extensions)) {
+                    if (file_is_extension(f, mid_extensions.getExtensions())) {
                         switch (type) {
                             case Player:
                                 if (try_play_file(f)) media_buttons.get_button("Pause").set_pressed(false);
                                 break;
                             case Playlist:
                                 if (win_plist == null || !win_plist.selfFrame.isVisible()) toggle_playlist_win();
-                                win_plist.try_add_file(f, false);
+                                win_plist.try_add_file(f);
                                 break;
                         }
                     }
                     
-                    else if (file_is_extension(f, sf_extensions)) {
+                    else if (file_is_extension(f, sf_extensions.getExtensions())) {
                         try_load_sf(f);
                     }
                     
@@ -765,6 +773,7 @@ boolean try_load_sf(File selection) {
 
 
 void try_play_from_args(String sf, String mid) {
+    draw();
     if (!sf.equals("")) try_load_sf(new File(sf));
     try_play_file(new File(mid));
 }
@@ -774,5 +783,6 @@ long d = System.currentTimeMillis();
 void d(String title) {
     long dt = (System.currentTimeMillis() - d);
     d = System.currentTimeMillis();
+    if (title == null) return;
     println(title + "\t· · ·\t" + dt + "ms");
 }

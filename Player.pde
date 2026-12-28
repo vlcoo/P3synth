@@ -32,7 +32,7 @@ class Player {
     ChannelOsc[] channels;
     long prev_position;
     String curr_filepath = "";
-    String sf_filename = "Default";
+    String sf_filename = "None";
     int curr_rpn = 0;
     int curr_bank = 0;
     int mid_rootnote = 0;      // C
@@ -42,6 +42,7 @@ class Player {
     boolean vu_anim_returning = false;
     float osc_synth_volume_mult = 1.0;
     boolean locked_vis_redraw = false;
+    int message_dismissed_time = -1;
     
     // values to be read by the display...
     String history_text_messages = "";              // keeping track of every text (meta) msg gotten
@@ -75,7 +76,6 @@ class Player {
         disp.b_loop.set_pressed(loop);
         seq.setLoopCount(loop ? -1 : 0);
         set_seq_synth(prefs.getBoolean("remember synth", true));
-        if (system_synth && !p_default_soundfont.isEmpty()) load_soundfont(new File(p_default_soundfont), false);
     }
     
     
@@ -117,25 +117,6 @@ class Player {
             text = new String(arr, WINDOWS_1252);
         }
         return text.trim().replace("\n", "");
-    }
-    
-    
-    protected void set_params_from_sysex(byte[] arr) {
-        if (arr.length >= 4 && arr[2] == 9) {    // smells of GM msg...
-            gm_kind = arr[3] == 1 ? 1 : arr[3] == 2 ? 0 : arr[3] == 3 ? 2 : gm_kind;
-            return;
-        }
-        
-        int man_id = arr[0];
-        if (man_id < 0 || man_id == 127 || man_id == 126 || man_id == 247) return;
-        
-        if (arr.length >= 3 && man_id == 0) {
-            man_id = arr[0] << 16 | arr[1] << 8 | arr[2];
-        }
-        else man_id = arr[0] << 16;
-        
-        manufacturer = manufacturers.get(man_id);
-        if (manufacturer == null) manufacturer = "Unk. manufacturer 0x" + Integer.toHexString(man_id);
     }
     
     
@@ -189,7 +170,9 @@ class Player {
             
             midi_resolution = mid.getResolution();
             curr_filepath = file.getPath();
-            if (system_synth && p_autoload_sf) try_match_soundfont(curr_filepath);
+            
+            if (system_synth) load_soundfont();
+            
             set_ticks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
             cut_reverb();
@@ -281,16 +264,41 @@ class Player {
     }
     
     
-    void try_match_soundfont(String mid_filename) {
+    boolean try_match_soundfont(String mid_filename) {
         mid_filename = mid_filename.replaceFirst("[.][^.]+$", "");
         File f = new File(mid_filename + ".dls");
         if (!f.exists() || f.isDirectory()) {
             f = new File(mid_filename + ".sf2");
         }
         if (f.exists() && !f.isDirectory()) {
-            load_soundfont(f);
+            return load_soundfont(f).isEmpty();
         }
-        else return;
+        return false;
+    }
+    
+    
+    void load_soundfont() {
+        boolean sf_autoloaded = p_autoload_sf && try_match_soundfont(curr_filepath);
+        if (!sf_autoloaded && !lazy_sf) {
+            if (!p_default_soundfont.equals("")) {
+                load_soundfont(new File(p_default_soundfont), false);
+            }
+            else if (!sf_filename.equals("Default")) {
+                popup = "Finding default soundfont...";
+                sf = syn.getDefaultSoundbank();
+                if (sf == null) {
+                    sf_filename = "None";
+                    popup = "No default soundfont exists!\nPlease load one";
+                }
+                else {
+                    syn.loadAllInstruments(sf);
+                    sf_filename = "Default";
+                    popup = "";
+                    lazy_sf = true;
+                }
+            }
+            lazy_sf = true;
+        }
     }
     
     
@@ -325,6 +333,7 @@ class Player {
             return exception_to_human(ioe);
         }
         
+        lazy_sf = true;
         popup = "";
         return "";
     }
@@ -335,11 +344,13 @@ class Player {
         int prev_ticks = 0;
         long[] prev_looppoints = new long[2];
         boolean prev_looping = disp.b_loop.pressed;
+        String prev_sf_filename = sf_filename;
         boolean first_open = true;
         
         if (seq != null && seq.isOpen()) {
             set_seq_synth(true);
             first_open = false;
+            //lazy_sf = false;
             
             playing_state_before = playing_state;
             prev_ticks = seq == null ? 0 : int(seq.getTickPosition());
@@ -365,12 +376,15 @@ class Player {
                     info.put("max polyphony", 256);
                     info.put("interpolation", p_point_interpolation ? "point" : "lanczos");
                     info.put("control rate", 441.0);
+                    info.put("load default soundbank", false);
                     syn_class.getMethod("open", SourceDataLine.class, Map.class).invoke(syn, null, info);
+                    sf_filename = "None";
                 }
-                else syn.open();
+                else throw new RuntimeException();
             }
-            catch (IllegalAccessException | NoSuchMethodException | ClassNotFoundException | java.lang.reflect.InvocationTargetException re) {
+            catch (RuntimeException | IllegalAccessException | NoSuchMethodException | ClassNotFoundException | java.lang.reflect.InvocationTargetException re) {
                 println("reflection fail!");
+                sf_filename = "Default";
                 syn.open();
             }
             
@@ -386,7 +400,10 @@ class Player {
         if (!first_open) {
             seq.setLoopCount(prev_looping ? -1 : 0);
             disp.b_loop.set_pressed(prev_looping);
-            if (sf != null) syn.loadAllInstruments(sf);
+            if (sf != null) {
+                syn.loadAllInstruments(sf);
+                sf_filename = prev_sf_filename;
+            }
         }
         
         if (playing_state_before >= 0) {
@@ -405,15 +422,18 @@ class Player {
         system_synth = is_system;
         Sound.volume(is_system ? 0 : OVERALL_VOL);
         if (is_system) {
+            if (playing_state != -1) load_soundfont();
             cut_reverb();
             send_volume_msg();
         }
         else {
+            if (!lazy_samples) {
+                for (int i = 1; i <= samples.length; i++) {
+                    samples[i-1] = new SoundFile(PARENT, "samples/" + i + ".wav");
+                }
+                lazy_samples = true;
+            }
             send_volume_msg(0, false);
-        }
-        
-        if (is_system && !p_default_soundfont.equals("") && sf_filename == "Default") {
-            load_soundfont(new File(p_default_soundfont), false);
         }
     }
     
@@ -535,6 +555,7 @@ class Player {
         last_text_message = DEFAULT_EMPTY_MSGS;
         last_text_message_was_lyrics = false;
         history_text_messages = "";
+        message_dismissed_time = -1;
     }
     
     
@@ -578,6 +599,13 @@ class Player {
         }
         
         this.disp.redraw(true);
+        if (message_dismissed_time > 0) {
+            message_dismissed_time--;
+        }
+        else if (message_dismissed_time == 0) {
+            message_dismissed_time = -1;
+            last_text_message = "";
+        }
     }
     
     
@@ -672,9 +700,23 @@ class Player {
             }
             
             else if (msg instanceof SysexMessage) {
-                set_params_from_sysex(((SysexMessage) msg).getData());
-                /*if (data.length >= 3 && data[3] == 1) return;
-                rec.send(msg, timeStamp);*/
+                byte[] data = ((SysexMessage) msg).getData();
+                
+                if (data.length >= 4 && data[2] == 9) {    // smells of GM msg...
+                    gm_kind = data[3] == 1 ? 1 : data[3] == 2 ? 0 : data[3] == 3 ? 2 : gm_kind;
+                    return;
+                }
+                
+                int man_id = data[0];
+                if (man_id < 0 || man_id == 127 || man_id == 126 || man_id == 247) return;
+                
+                if (data.length >= 3 && man_id == 0) {
+                    man_id = data[0] << 16 | data[1] << 8 | data[2];
+                }
+                else man_id = data[0] << 16;
+                
+                manufacturer = manufacturers.get(man_id);
+                if (manufacturer == null) manufacturer = "Unk. manufacturer 0x" + Integer.toHexString(man_id);
             }
             
             else {
@@ -701,10 +743,12 @@ class Player {
             }
             
             else if (type == 3) {        // Track name
-                metadata_map.put(
-                    num_tracks == 1 ? "Title" : 
-                    "Track " + meta_curr_track,
-                bytes_to_text(data));
+                var new_text = bytes_to_text(data).trim();
+                if (new_text.isEmpty()) return;
+                var k = num_tracks == 1 ? "Title" : ("Track " + meta_curr_track);
+                var text = metadata_map.getOrDefault(k, "");
+                if (!text.isEmpty()) new_text = text + " - " + new_text;
+                metadata_map.put(k, new_text);
                 meta_curr_track++;
             }
             
@@ -712,16 +756,25 @@ class Player {
                 metadata_map.put("Channel " + (meta_channel_prefix+1), bytes_to_text(data));
             }
             
-            else if (type == 1 || type == 5 || type == 6 || type == 7) {        // Lyrics or text
+            else if (type == 1 || type == 5) {        // Lyrics or text
                 String text = bytes_to_text(data);
-                if ((type == 6 || type == 7)) {
-                    text = "• " + text + " •";
+                last_text_message_was_lyrics = type == 5;
+                if (text.trim().equals("")) {
+                    message_dismissed_time = 90;
                 }
-                if (!text.equals("")) {
+                else {
+                    message_dismissed_time = -1;
                     last_text_message = text;
                     history_text_messages = history_text_messages + "\n" + text;
-                    last_text_message_was_lyrics = type == 5;
                 }
+            }
+            
+            else if (type == 6 || type == 7) {        // Marker or cue
+                String text = "• " + bytes_to_text(data) + " •";
+                last_text_message_was_lyrics = false;
+                message_dismissed_time = -1;
+                last_text_message = text;
+                history_text_messages = history_text_messages + "\n" + text;
             }
             
             else if (type == 81) {        // Tempo

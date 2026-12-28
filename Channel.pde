@@ -107,6 +107,9 @@ public class ChannelOsc {
     
     void play_drum(int note_code, int velocity) {
         float amp = map(velocity, 0, 127, 0.0, 1.0);
+        note_stack.put(note_code, amp);
+        update_last_note();
+        if (!lazy_samples) return;
         
         int sample_code = note_code_to_percussion(note_code);
         SoundFile s = (SoundFile) samples[sample_code-1];
@@ -117,8 +120,6 @@ public class ChannelOsc {
         s.pan(curr_global_pan);
         s.amp(amp * 0.48 * curr_global_amp * amp_multiplier * (soft_pedal ? 0.5 : 1) * player.osc_synth_volume_mult);
         
-        note_stack.put(note_code, amp);
-        update_last_note();
     }
     
     
