@@ -182,17 +182,15 @@ public class LabsModule extends PApplet {
                 
                 Object[] possibleValues = key_transforms.keySet().toArray();
 
-                 Object selectedValue = JOptionPane.showInputDialog(frame,
-                             "Applies to whole song, not fully accurate.", "Scale transform",
-                             JOptionPane.QUESTION_MESSAGE, null,
-                             possibleValues, possibleValues[0]);
-                
-                int[] new_key = key_transforms.get(
-                    selectedValue
+                Object selectedValue = JOptionPane.showInputDialog(frame,
+                    "Applies to whole song, not fully accurate.", "Scale transform",
+                    JOptionPane.QUESTION_MESSAGE, null,
+                    possibleValues, possibleValues[0]
                 );
                 
+                int[] new_key = key_transforms.get(selectedValue);
                 if (new_key != null) {
-                    player.set_seq_synth(player.system_synth);    // a bit ugly but this is the labs module after all...
+                    player.reload_prev_file();
                     transform_sequence(player.mid, new_key);
                 }
             }
@@ -206,6 +204,7 @@ public class LabsModule extends PApplet {
                     JOptionPane.QUESTION_MESSAGE, null,
                     possibleValues, possibleValues[0]
                 );
+                
                 if (selectedValue == possibleValues[0]) beat_skip_sequence(player.mid, 2);
                 else if (selectedValue == possibleValues[1]) beat_swap_sequence(player.mid, 1, 2);
             }

@@ -184,7 +184,6 @@ HashMap<String, int[]> key_transforms = new HashMap<String, int[]>();
 Sequence transform_sequence(Sequence og_seq, int[] new_key) {
     if (player.seq == null || player.playing_state == -1) return null;
     
-    player.set_playing_state(0);
     for (Track track : og_seq.getTracks()) {
         for (int i = 0; i < track.size(); i++) {
             MidiMessage msg = track.get(i).getMessage();
@@ -203,7 +202,6 @@ Sequence transform_sequence(Sequence og_seq, int[] new_key) {
         }
     }
     
-    player.set_playing_state(1);
     return og_seq;
 }
 
@@ -213,7 +211,6 @@ Sequence beat_skip_sequence(Sequence og_seq, int every_nth) {
     if (player.seq == null || player.playing_state == -1) return null;
     int beat_marker = player.midi_resolution;
     
-    player.set_playing_state(0);
     for (Track track : og_seq.getTracks()) {
         for (int i = 0; i < track.size(); i++) {
             MidiEvent event = track.get(i);
@@ -239,7 +236,7 @@ Sequence beat_skip_sequence(Sequence og_seq, int every_nth) {
         }
     }
     
-    try_play_file(save_sequence_to_file(og_seq));
+    //try_play_file(save_sequence_to_file(og_seq));
     return og_seq;
 }
 
@@ -251,7 +248,6 @@ Sequence beat_swap_sequence(Sequence og_seq, int swap_a, int swap_b) {
     boolean last_note_was_on = false;
     long last_diff = 0;
     
-    player.set_playing_state(0);
     for (Track track : og_seq.getTracks()) {
         last_diff = 0;
         for (int i = 0; i < track.size(); i++) {

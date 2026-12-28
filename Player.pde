@@ -165,16 +165,20 @@ class Player {
     }
     
     
-    String play_file(String filename) {
-        return play_file(filename, false);
+    String play_file(String filepath) {
+        return play_file(new File(filepath), false);
     }
     
-    
     String play_file(String filepath, boolean keep_paused) {
-        is_loading = true;
+        return play_file(new File(filepath), keep_paused);
+    }
+    
+    String play_file(File file) {
+        return play_file(file, false);
+    }
+    
+    String play_file(File file, boolean keep_paused) {
         set_playing_state(-1);
-        File file = new File(filepath);
-        if (system_synth && p_autoload_sf) try_match_soundfont(filepath);
         
         try {
             mid = MidiSystem.getSequence(file);
@@ -184,7 +188,8 @@ class Player {
             //if (seq.getTempoInBPM() >= TEMPO_LIMIT) throw new InvalidMidiDataException();
             
             midi_resolution = mid.getResolution();
-            curr_filepath = filepath;
+            curr_filepath = file.getPath();
+            if (system_synth && p_autoload_sf) try_match_soundfont(curr_filepath);
             set_ticks(0);
             epoch_at_begin = java.time.Instant.now().getEpochSecond();
             cut_reverb();
@@ -192,15 +197,12 @@ class Player {
             set_playing_state(keep_paused ? 0 : 1);
         }
         catch(InvalidMidiDataException imde) {
-            is_loading = false;
             return "Invalid MIDI data!";
         }
         catch(FileNotFoundException ioe) {
-            is_loading = false;
             return "File disappeared...";
         }
         catch(IOException ioe) {
-            is_loading = false;
             return exception_to_human(ioe);
         }
         
@@ -221,7 +223,6 @@ class Player {
         }
         marker_timestamps.add(seq.getTickLength());
         
-        is_loading = false;
         return "";
     }
     
@@ -245,7 +246,8 @@ class Player {
     
     
     void send_volume_msg() {
-        send_volume_msg(win_labs == null ? 1.0 : win_labs.k_volume.value, true);
+        if (system_synth) send_volume_msg(win_labs == null ? 1.0 : win_labs.k_volume.value, true);
+        else send_volume_msg(0, false);
     }
     
     
@@ -296,34 +298,34 @@ class Player {
         return load_soundfont(file, true);
     }
     
-    
     String load_soundfont(File file, boolean switch_mode) {
-        is_loading = true;
         int playing_state_before = playing_state;
         if (playing_state == 1) set_playing_state(0);
+        popup = "Applying soundfont...";
+        
         try {
-            popup = "Applying soundfont...";
             if (sf != null) syn.unloadAllInstruments(sf);
             sf_filename = check_and_shrink_string(file.getName().replaceFirst("[.][^.]+$", ""), 16);
             sf = MidiSystem.getSoundbank(file);
             if (switch_mode && !system_synth) set_seq_synth(true);
             syn.loadAllInstruments(sf);
             if (playing_state_before == 1) set_playing_state(1);
-            popup = "";
             
+            sf_metadata_map.clear();
             sf_metadata_map.put("Soundfont", sf.getName());
             sf_metadata_map.put("Vendor", sf.getVendor());
             sf_metadata_map.put("Description", sf.getDescription());
         }
         catch (InvalidMidiDataException imd) {
-            is_loading = false;
+            popup = "";
             return "Invalid SF data!";
         }
         catch (IOException ioe) {
-            is_loading = false;
+            popup = "";
             return exception_to_human(ioe);
         }
-        is_loading = false;
+        
+        popup = "";
         return "";
     }
     
@@ -470,6 +472,7 @@ class Player {
             win_labs.k_pitchbend.value = win_labs.k_pitchbend.neutral_value;
         
         how = constrain(how, -1, 1);
+        playing_state = how;
         shut_up_all();
         switch (how) {
             case -1:
@@ -487,7 +490,6 @@ class Player {
             break;
         }
         
-        playing_state = how;
         request_media_buttons_refresh();
     }
     

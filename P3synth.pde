@@ -58,7 +58,7 @@ void settings() {
         return;
     }
     
-    size(724, 420);
+    size(724, 424);
     
     Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
         @Override
@@ -350,7 +350,7 @@ void toggle_playlist_win() {
 
 void set_expanded(boolean how) {
     expanded = how;
-    windowResize(expanded ? 1012 : 724, 420);
+    windowResize(expanded ? 1012 : 724, 424);
     scroll_target = 0;
 }
 
@@ -554,6 +554,9 @@ void mouseReleased() {
         
         else if(setting_buttons.collided("About")) {
             popup = String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE);
+            if (check_if_newer_ver() > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
+                download_latest_ver();
+            }
         }
         
         else if(player.disp.collided_metamsg_rect() && player != null) {
@@ -561,13 +564,7 @@ void mouseReleased() {
         }
         
         else if(setting_buttons.collided("Update")) {
-            cursor(WAIT);
-            float v = check_if_newer_ver();
-            cursor(ARROW);
             
-            if (v > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
-                download_latest_ver();
-            }
         }
         
         else if(b_labs.collided()) {
@@ -734,8 +731,7 @@ class PlayerDropper extends DropTarget {
 
 boolean try_play_file(File selection, boolean invoked_from_playlist) {
     if (selection != null) {
-        String s = selection.getAbsolutePath();
-        String response = player.play_file(s);
+        String response = player.play_file(selection);
         
         if (!response.equals("")) {
             popup = "Can't play!\n" + response;

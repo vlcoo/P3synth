@@ -1,3 +1,5 @@
+import java.util.ConcurrentModificationException;
+
 final int GAP_MULTI = 54;
 
 String side_menu = "metadata";
@@ -189,9 +191,10 @@ void draw_side_menu() {
         int i = 0;
         boolean should_show_sf_map = player.system_synth && !player.sf_metadata_map.isEmpty();
         int separator_offset = 2;
-        if (!player.is_loading) {
+        try {
             for (Entry<String, String> pair : player.metadata_map.entrySet()) {
-                String v = pair.getValue();
+                String v = pair.getValue().trim();
+                if (v == null || v.isEmpty()) continue;
                 textFont(fonts[2]);
                 text(pair.getKey(), 722, 80 + (i*38) - scroll);
                 textFont(fonts[0]);
@@ -204,7 +207,7 @@ void draw_side_menu() {
                 float line_y = 77 + (i*38) - scroll + separator_offset;
                 line(738, line_y, 986, line_y);
                 for (Entry<String, String> pair : player.sf_metadata_map.entrySet()) {
-                    String v = pair.getValue();
+                    String v = pair.getValue().trim();
                     if (v == null || v.isEmpty()) continue;
                     textFont(fonts[2]);
                     text(pair.getKey(), 722, 90 + (i*38) - scroll);
@@ -213,6 +216,9 @@ void draw_side_menu() {
                     i++;
                 }
             }
+        }
+        catch (ConcurrentModificationException cme) {
+            println("cme on metadata map");
         }
         fill(t.theme[4]);
         text("BPM", 767, 39 - scroll);

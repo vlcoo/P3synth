@@ -1,6 +1,6 @@
 import processing.sound.*;
 import java.util.Iterator;
-import java.util.concurrent.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public class ChannelOsc {
