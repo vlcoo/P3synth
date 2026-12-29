@@ -411,6 +411,9 @@ class Player {
             seq.setLoopStartPoint(prev_looppoints[0]);
             seq.setLoopEndPoint(prev_looppoints[1]);
             set_ticks(prev_ticks);
+            for (int i = 0; i < 16; i++) {
+                set_channel_muted(channels[i].silenced, i);
+            }
             if (playing_state_before == 0) set_playing_state(0);
             popup_time = 120;
             popup = "MIDI device has reset!!";
@@ -704,6 +707,8 @@ class Player {
                 
                 if (data.length >= 4 && data[2] == 9) {    // smells of GM msg...
                     gm_kind = data[3] == 1 ? 1 : data[3] == 2 ? 0 : data[3] == 3 ? 2 : gm_kind;
+                    rec.send(msg, timeStamp);    // fine, you can have it.
+                    send_volume_msg();
                     return;
                 }
                 

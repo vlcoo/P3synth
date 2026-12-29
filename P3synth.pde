@@ -46,6 +46,8 @@ boolean expanded = false;
 String popup = "";
 int popup_time = -1;
 JFileChooser chooser;
+int help_step = 0;
+PImage current_help;
 
 boolean lazy_chooser = false;
 boolean lazy_samples = false;
@@ -105,7 +107,7 @@ void setup() {
     frame.setDropTarget(dnd);
     
     if (is_newbie) {
-        popup = "Welcome! New user\nconfig has been created.";
+        popup = "Welcome! New config has been created.\nDrop any .mid or .sf2 file to begin!";
         prefs.putBoolean("new user", false);
     }
     
@@ -150,6 +152,10 @@ void draw() {
         if (player.vu_anim_val >= 0.0) {
             player.vu_anim_step();
         }
+    }
+    
+    if (help_step > 0) {
+        if (current_help != null) image(current_help, 0, 0);
     }
     
     if (popup != "") {
@@ -512,6 +518,10 @@ void keyReleased() {
 
 void mousePressed() {
     if (popup != "") popup_time = 10;
+    if (help_step > 0) {
+        next_help();
+        return;
+    }
     
     for (Button b : media_buttons.buttons.values()) {
         if (b.icon_filename.equals("pause") || b.icon_filename.equals("stop")) continue;
@@ -561,10 +571,7 @@ void mouseReleased() {
         }
         
         else if(setting_buttons.collided("About")) {
-            popup = String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE);
-            if (check_if_newer_ver() > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
-                download_latest_ver();
-            }
+            next_help();
         }
         
         else if(player.disp.collided_metamsg_rect() && player != null) {
@@ -628,6 +635,19 @@ public void mouseWheel(MouseEvent e) {
         scroll_target = constrain(scroll_target + e.getCount() * 56, 0, scroll_length - 388);
     }
     else player.disp.scroll(-e.getCount());
+}
+
+
+void next_help() {
+    help_step++;
+    if (help_step >= 4) {
+        help_step = 0;
+        popup = String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE);
+        new Thread(() -> {if (check_if_newer_ver() > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
+            download_latest_ver();
+        }}).start();
+    }
+    else current_help = loadImageCached("graphics/help" + help_step + (help_step == 1 ? p_visualizer : "") +".png"); 
 }
 
 

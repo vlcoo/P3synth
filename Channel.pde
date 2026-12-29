@@ -259,7 +259,6 @@ public class ChannelOsc {
         if (how) shut_up();
         disp.button_mute.set_pressed(how);
         silenced = how;
-        
     }
     
     
