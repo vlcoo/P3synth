@@ -7,7 +7,7 @@ FileNameExtensionFilter playlist_extensions = new FileNameExtensionFilter("Playl
 
 boolean file_is_extension(File file, String[] possible_extensions) {
     String path = file.getAbsolutePath();
-    return Arrays.asList(possible_extensions).contains(path.toLowerCase().substring(path.lastIndexOf('.') + 1));
+    return Arrays.asList(possible_extensions).contains(path.toLowerCase(Locale.ROOT).substring(path.lastIndexOf('.') + 1));
 }
 
 

@@ -543,6 +543,8 @@ void mousePressed() {
 
 void mouseReleased() {
     show_key_hints = false;
+    if (help_step > 0) return;
+    
     if (curr_mid_pressed != null) {
         curr_mid_pressed.set_pressed(false);
         curr_mid_pressed = null;
@@ -644,7 +646,7 @@ void next_help() {
         help_step = 0;
         popup = String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE);
         new Thread(() -> {if (check_if_newer_ver() > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
-            download_latest_ver();
+            link("https://github.com/vlcoo/P3synth/releases/latest/download/P3synth.jar");
         }}).start();
     }
     else current_help = loadImageCached("graphics/help" + help_step + (help_step == 1 ? p_visualizer : "") +".png"); 
@@ -762,7 +764,7 @@ boolean try_play_file(File selection, boolean invoked_from_playlist) {
         String response = player.play_file(selection);
         
         if (!response.equals("")) {
-            popup = "Can't play!\n" + response;
+            popup = "Can't play...\n" + response;
             return false;
         }
         if (player.vu_anim_val >= 0.0) player.vu_anim_val = -1.0;
@@ -783,7 +785,7 @@ boolean try_load_sf(File selection) {
         String response = player.load_soundfont(selection);
         
         if (!response.equals("")) {
-            popup = "Can't load!\n" + response;
+            popup = "Can't load...\n" + response;
             return false;
         }
         return true;

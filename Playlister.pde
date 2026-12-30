@@ -120,7 +120,7 @@ public class PlaylistModule extends PApplet {
             this.rect(14, ITEM_UI_HEIGHT * (1.8 - scroll_offset), this.width - 28, ITEM_UI_HEIGHT * items.size(), 6, 6, 6, 6);
             
             for (int i = 0; i < items.size(); i++) {
-                if (i < scroll_offset - 2 || i > how_many_fit + scroll_offset) continue;
+                if (i < scroll_offset - 1 || i > how_many_fit + scroll_offset + 1) continue;
                 float y = ITEM_UI_HEIGHT * (1.8 + i - scroll_offset);
                 if (i == current_item) {
                     this.fill(t.theme[3]);
@@ -356,12 +356,12 @@ public class PlaylistModule extends PApplet {
             
             else if (buttons_bottom.collided("Save", this)) {
                 if (items.isEmpty()) {
-                    popup = "Can't save!\nPlaylist is empty.";
+                    popup = "Can't save...\nPlaylist is empty!";
                 }
                 else {
                     if (choose_file(playlist_extensions, true)) {
                        String msg = save_as_m3u(chooser.getSelectedFile(), JOptionPane.showInputDialog(frame, "Playlist title?"));
-                        if (!msg.equals("")) popup = "Can't save!\n" + msg;
+                        if (!msg.equals("")) popup = "Can't save...\n" + msg;
                     }
                 }
             }
@@ -370,7 +370,7 @@ public class PlaylistModule extends PApplet {
                 if (choose_file(playlist_extensions, false)) {
                     this.cursor(WAIT);
                     String msg = load_m3u(chooser.getSelectedFile());
-                    if (!msg.equals("")) popup = "Can't load!\n" + msg;
+                    if (!msg.equals("")) popup = "Can't load...\n" + msg;
                     this.cursor(ARROW);
                 }
             }
@@ -484,7 +484,7 @@ public class PlaylistModule extends PApplet {
     
     void set_shuffle(boolean how) {
         shuffled = how;
-        buttons_top.get_button("Shuffle").set_pressed(how);
+        if (buttons_top != null) buttons_top.get_button("Shuffle").set_pressed(how);
         
         if (items.size() <= 1) return;
         
