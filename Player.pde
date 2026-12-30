@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.nio.charset.*;
 import java.nio.ByteBuffer;
+import javax.sound.sampled.*;
 
 final Charset WINDOWS_1252 = Charset.forName("windows-1252");
 
@@ -346,6 +347,7 @@ class Player {
         boolean prev_looping = disp.b_loop.pressed;
         String prev_sf_filename = sf_filename;
         boolean first_open = true;
+        boolean reflection_succeeded = false;
         
         if (seq != null && seq.isOpen()) {
             set_seq_synth(true);
@@ -379,6 +381,7 @@ class Player {
                     info.put("load default soundbank", false);
                     syn_class.getMethod("open", SourceDataLine.class, Map.class).invoke(syn, null, info);
                     sf_filename = "None";
+                    reflection_succeeded = true;
                 }
                 else throw new RuntimeException();
             }
@@ -416,7 +419,7 @@ class Player {
             }
             if (playing_state_before == 0) set_playing_state(0);
             popup_time = 120;
-            popup = "MIDI device has reset!!";
+            popup = reflection_succeeded ? "MIDI device has reset!!" : "Sorry, not available";
         }
     }
     
@@ -484,8 +487,9 @@ class Player {
     
     
     void set_ticks(long ticks) {
+        meta_curr_track = 0;
         seq.setTickPosition(ticks);
-        meta_curr_track = 1;
+        tempo = seq.getTempoInBPM();
     }
     
     
@@ -609,6 +613,84 @@ class Player {
             message_dismissed_time = -1;
             last_text_message = "";
         }
+    }
+    
+    
+    void export_to_wav(File file) {
+        if (mid == null) return;
+        
+        AudioFormat format = new AudioFormat(44100, 16, 2, true, false);
+        AudioInputStream stream;
+        
+        try {
+            Synthesizer out_syn = MidiSystem.getSynthesizer();
+            Class<?> syn_class = Class.forName("com.sun.media.sound.AudioSynthesizer");
+            if (syn_class.isInstance(syn)) {
+                HashMap<String, Object> info = new HashMap<>();
+                info.put("latency", 40000L);
+                info.put("max polyphony", 256);
+                info.put("interpolation", p_point_interpolation ? "point" : "lanczos");
+                info.put("control rate", 441.0);
+                info.put("load default soundbank", false);
+                stream = (AudioInputStream)syn_class.getMethod("openStream", AudioFormat.class, Map.class).invoke(out_syn, format, info);
+            }
+            else throw new RuntimeException();
+    
+            if (sf != null) out_syn.loadAllInstruments(sf);
+            Receiver out_rec = out_syn.getReceiver();
+            
+            for (ChannelOsc c : channels) {
+                out_syn.getChannels()[c.id].setMute(c.silenced);
+            }
+    
+            List<MidiEvent> events = new ArrayList<>();
+            for (Track track : mid.getTracks()) {
+                for (int i = 0; i < track.size(); i++) events.add(track.get(i));
+            }
+            events.sort(Comparator.comparingLong(MidiEvent::getTick));
+    
+            boolean ppq = mid.getDivisionType() == Sequence.PPQ;
+            double tick_length = ppq
+                    ? 500_000.0 / midi_resolution
+                    : 1_000_000.0 / (mid.getDivisionType() * midi_resolution);
+    
+            double ts = 0;
+            long last_tick = 0;
+    
+            for (MidiEvent event : events) {
+                ts += (event.getTick() - last_tick) * tick_length;
+                last_tick = event.getTick();
+                MidiMessage message = event.getMessage();
+    
+                if (message instanceof MetaMessage) {
+                    MetaMessage meta = (MetaMessage)message;
+                    if (ppq && meta.getType() == 81) {    // Tempo
+                        byte[] d = meta.getData();
+                        int beat_length = ((d[0] & 0xff) << 16) | ((d[1] & 0xff) << 8) | (d[2] & 0xff);
+                        tick_length = (double)beat_length / midi_resolution;
+                    }
+                } 
+                else {
+                    out_rec.send(message, (long)(ts / seq.getTempoFactor()));
+                }
+            }
+    
+            long frames = (long)((ts / seq.getTempoFactor() / 1_000_000.0 + 2) * format.getFrameRate());
+            AudioSystem.write(new AudioInputStream(stream, format, frames), AudioFileFormat.Type.WAVE, file);
+            out_rec.close();
+            out_syn.close();
+            stream.close();
+        }
+        catch (RuntimeException | IllegalAccessException | NoSuchMethodException | ClassNotFoundException | java.lang.reflect.InvocationTargetException | MidiUnavailableException re) {
+            popup = "Sorry, not available";
+            return;
+        }
+        catch (IOException ioe) {
+            popup = "Can't export...\n" + exception_to_human(ioe);
+            return;
+        }
+        popup_time = 120;
+        popup = "Song exported";
     }
     
     
@@ -748,13 +830,14 @@ class Player {
             }
             
             else if (type == 3) {        // Track name
+                meta_curr_track++;
                 var new_text = bytes_to_text(data).trim();
                 if (new_text.isEmpty()) return;
                 var k = num_tracks == 1 ? "Title" : ("Track " + meta_curr_track);
                 var text = metadata_map.getOrDefault(k, "");
+                if (text.contains(new_text)) return;
                 if (!text.isEmpty()) new_text = text + " - " + new_text;
                 metadata_map.put(k, new_text);
-                meta_curr_track++;
             }
             
             else if (type == 4) {        // Instrument name

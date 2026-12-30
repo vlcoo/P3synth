@@ -3,6 +3,7 @@ import static java.util.Map.entry;
 FileNameExtensionFilter mid_extensions = new FileNameExtensionFilter("MIDI files", "mid", "midi", "kar");
 FileNameExtensionFilter sf_extensions = new FileNameExtensionFilter("Instrument patch files", "sf2", "dls");
 FileNameExtensionFilter playlist_extensions = new FileNameExtensionFilter("Playlist files", "m3u");
+FileNameExtensionFilter wav_extensions = new FileNameExtensionFilter("WAV audio files", "wav");
 
 
 boolean file_is_extension(File file, String[] possible_extensions) {

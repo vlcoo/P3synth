@@ -14,6 +14,7 @@ public class LabsModule extends PApplet {
     Knob k_rt_mod;
     Button b_set;
     Button b_beat;
+    Button b_export;
     
     Knob[] all_knobs;
     Knob curr_knob = null;
@@ -27,7 +28,7 @@ public class LabsModule extends PApplet {
     
     
     public void settings() {
-        this.size(480, 120);
+        this.size(540, 120);
     }
     
     
@@ -73,7 +74,7 @@ public class LabsModule extends PApplet {
         this.text("x", 180, KNOB_Y_POS + 10);
         this.text("x", 250, KNOB_Y_POS + 10);
         this.text("x", 320, KNOB_Y_POS + 10);
-        this.text("Experimental options! Use at your own risk.", 240, 24);
+        this.text("Experimental options! Use at your own risk.", 272, 24);
         
         for (Knob k : all_knobs) {
             if ((k == k_rt_adsr || k == k_rt_mod) && player.system_synth) continue;
@@ -82,6 +83,7 @@ public class LabsModule extends PApplet {
         
         b_set.redraw(this);
         b_beat.redraw(this);
+        b_export.redraw(this);
         
         /*if (curr_knob == null) {
             k_player_speed.value = player.seq.getTempoFactor();
@@ -107,13 +109,17 @@ public class LabsModule extends PApplet {
         b_beat.show_label = true;
         b_beat.w = 22;
         b_beat.h = 22;
+        b_export = new Button(492, KNOB_Y_POS + 6, "", "Export\nto WAV");
+        b_export.show_label = true;
+        b_export.w = 22;
+        b_export.h = 22;
     }
     
     
     void reposition() {
         int x = this.parentFrame.getX();
         int y = this.parentFrame.getY();
-        this.getSurface().setLocation((x + 126), (displayHeight - (y + parentFrame.getHeight()) < this.height ? y - this.height - 30 : y + parentFrame.getHeight() - 18));
+        this.getSurface().setLocation((x + 90), (displayHeight - (y + parentFrame.getHeight()) < this.height ? y - this.height - 30 : y + parentFrame.getHeight() - 18));
     }
     
     
@@ -142,6 +148,7 @@ public class LabsModule extends PApplet {
         
         if (mouseButton == LEFT && b_set.collided(this)) curr_mid_pressed = b_set;
         if (mouseButton == LEFT && b_beat.collided(this)) curr_mid_pressed = b_beat;
+        if (mouseButton == LEFT && b_export.collided(this)) curr_mid_pressed = b_export;
         
         if (curr_knob != null) starting_knob_value = curr_knob.value;
         if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
@@ -207,6 +214,14 @@ public class LabsModule extends PApplet {
                 
                 if (selectedValue == possibleValues[0]) beat_skip_sequence(player.mid, 2);
                 else if (selectedValue == possibleValues[1]) beat_swap_sequence(player.mid, 1, 2);
+            }
+            
+            if (b_export.collided(this)) {
+                if (player.playing_state > -1 && player.system_synth && choose_file(wav_extensions, true)) {
+                    cursor(WAIT);
+                    player.export_to_wav(chooser.getSelectedFile());
+                    cursor(ARROW);
+                }
             }
         }
     }
