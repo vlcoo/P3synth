@@ -1,33 +1,12 @@
 ![P3synth](data/graphics/logo.png)
 
-A synthesizer and MIDI visualization program programmed with Processing 3 and 4.
-Supports playback of MID files with optional SF2/DLS loading.
+A cross-platform MIDI file player and visualisation program created with Processing 4.
+Supports playback of .mid and .kar files, with super simple .sf2 and .dls loading if you want it to sound different.
 
-### Quick start
-Get the executable JAR file from the [releases](https://github.com/vlcoo/P3synth/releases/latest) page. You will need the latest version of Java 8 (if needed, go [here](https://java.com/en/download/)).
-
-Upon opening, simply drag and drop a MIDI file onto the program to begin!
-
-![Preview](https://raw.githubusercontent.com/vlcoo/vlcoo.github.io/main/assets/p3synth_pic_expand.png)
-
-### Source code
-The source code under the nightly branch may include features sooner than the releases, but it might be less stable.
-This stable branch is the one from which releases are based off, and unlike nightly, compatibility with P3 (Java 8) is preserved.
-Keep in mind this is Processing code, not plain old Java. The following libraries are needed in the P3 sketch:
+### Quickstart
+This branch is the legacy codebase that was written in Processing 3. It's deprecated and hasn't been updated since version 23.35 of P3synth! Please go to https://github.com/vlcoo/P3synth/#quickstart instead. If you really want to clone this branch, you'll have to install these libraries in your PDE:
 - Sound
 - HTTP Requests for Processing
 - Drop
 
-The `code` folder has some extra libraries that may not have been in Processing's library repo.
-
-### MIDI message support
-The following MIDI features are currently implemented:
-- Basic note playing with velocity and channel expression.
-- Soft, sostenuto and damper pedals.
-- Pitch bending and stereo panning.
-- Program changing. Uses Pulse, Triangle, Sine and Saw oscillators.
-- Lyrics (if applicable) and other metadata.
-- Mute/Solo - use the X button on any channel and left or right click it.
-
-### Guide
-An exhaustive explanation of all features is present in the [wiki](https://github.com/vlcoo/P3synth/wiki).
+The `code` folder has some extra dependencies that you don't need to worry about.
