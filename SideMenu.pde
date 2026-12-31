@@ -108,6 +108,12 @@ void draw_side_menu() {
         pop();
         return;
     
+    case "labs":
+        title = "Toolbox";
+        textAlign(LEFT, TOP);
+        redraw_labs();
+        break;
+    
     case "settings":
         title = "Settings";
         textAlign(LEFT, TOP);

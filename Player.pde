@@ -230,7 +230,7 @@ class Player {
     
     
     void send_volume_msg() {
-        if (system_synth) send_volume_msg(win_labs == null ? 1.0 : win_labs.k_volume.value, true);
+        if (system_synth) send_volume_msg(k_volume.value, true);
         else send_volume_msg(0, false);
     }
     
@@ -285,6 +285,8 @@ class Player {
                 load_soundfont(new File(p_default_soundfont), false);
             }
             else if (!sf_filename.equals("Default")) {
+                int playing_state_before = playing_state;
+                if (playing_state == 1) set_playing_state(0);
                 popup = "Finding default soundfont...";
                 sf = syn.getDefaultSoundbank();
                 if (sf == null) {
@@ -296,6 +298,7 @@ class Player {
                     sf_filename = "Default";
                     popup = "";
                     lazy_sf = true;
+                    if (playing_state_before == 1) set_playing_state(1);
                 }
             }
             lazy_sf = true;
@@ -495,8 +498,7 @@ class Player {
     
     void set_playing_state(int how) {
         if (seq == null || how == playing_state) return;
-        if (win_labs != null)
-            win_labs.k_pitchbend.value = win_labs.k_pitchbend.neutral_value;
+        k_pitchbend.value = k_pitchbend.neutral_value;
         
         how = constrain(how, -1, 1);
         playing_state = how;
@@ -513,7 +515,7 @@ class Player {
             
             case 1:
             seq.start();
-            seq.setTempoFactor(win_labs == null ? 1 : win_labs.k_player_speed.value);
+            seq.setTempoFactor(k_player_speed.value);
             break;
         }
         

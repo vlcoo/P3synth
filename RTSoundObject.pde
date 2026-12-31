@@ -3,7 +3,7 @@
  *  and frequency modulation
  */
 static class RTSoundObject {
-    static boolean enabled = false;
+    static boolean enabled = true;
     Oscillator osc;
     int playing = 0;
     int osc_type;
@@ -15,7 +15,7 @@ static class RTSoundObject {
     static int amp_env_start_ticks = 1;    // attack duration
     static float amp_env_start_mod = 0.4;  // attack strength
     static float amp_env_mid_amp = 0.8;    // sustain amplitude
-    static int amp_env_end_ticks = 1;      // release duration
+    static int amp_env_end_ticks = 6;      // release duration
     static float amp_env_end_mod = 0.05;    // release strength
     
     static float freq_mod_mod = 0.0;       // modulation strength

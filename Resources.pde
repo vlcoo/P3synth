@@ -238,7 +238,7 @@ Sequence beat_skip_sequence(Sequence og_seq, int every_nth) {
         }
     }
     
-    //try_play_file(save_sequence_to_file(og_seq));
+    try_play_file(save_sequence_to_file(og_seq));
     return og_seq;
 }
 
@@ -273,13 +273,13 @@ Sequence beat_swap_sequence(Sequence og_seq, int swap_a, int swap_b) {
         }
     }
     
-    //try_play_file(save_sequence_to_file(og_seq));
+    try_play_file(save_sequence_to_file(og_seq));
     return og_seq;
 }
 
 
 File save_sequence_to_file(Sequence sequence) {
-    File f = new File("./out.mid");
+    File f = new File(System.getProperty("java.io.tmpdir") + "/autogen.mid");
     try {
         int[] fileTypes = MidiSystem.getMidiFileTypes(sequence);
         if (fileTypes.length == 0) {

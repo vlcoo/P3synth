@@ -24,7 +24,6 @@ String process_id = "p3synth-newly";
 Frame frame;
 String osname;
 Player player;
-LabsModule win_labs;
 PlaylistModule win_plist;
 PlayerDropper dnd;
 PImage[] logo_anim;
@@ -302,6 +301,7 @@ void setup_buttons() {
     b_labs.w = 15;
     b_labs.h = 15;
     b_labs.set_key_hint("F3");
+    setup_buttons_labs();
 }
 
 
@@ -314,26 +314,7 @@ void request_media_buttons_refresh() {
 
 
 void toggle_labs_win() {
-    if (win_labs == null) {
-        cursor(WAIT);
-            win_labs = new LabsModule(frame);
-            String[] args = {""};
-            runSketch(args, win_labs);
-        cursor(ARROW);
-    }
-    else {
-        if (win_labs.isLooping()) {
-            win_labs.selfFrame.setVisible(false);
-            win_labs.noLoop();
-        }
-        else {
-            win_labs.selfFrame.setVisible(true);
-            win_labs.loop();
-        }
-    }
-    
-    win_labs.reposition();
-    b_labs.set_pressed(!b_labs.pressed);
+    set_side_menu("labs");
 }
 
 
@@ -535,9 +516,11 @@ void mousePressed() {
     else if (player.disp.b_next.collided()) curr_mid_pressed = player.disp.b_next;
     else if (b_collapse.collided()) curr_mid_pressed = b_collapse;
     else if (b_browse_p_soundfont.collided()) curr_mid_pressed = b_browse_p_soundfont;
+    else if (b_labs.collided()) curr_mid_pressed = b_labs;
     
     if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
     player.disp.handle_no = player.disp.collided_loopset_bar();
+    if (side_menu == "labs") mouse_pressed_labs();
 }
 
 
@@ -612,6 +595,7 @@ void mouseReleased() {
     player.disp.check_buttons(mouseButton);
     player.check_chan_disp_buttons(mouseButton);   // check for any presses on the channel display
     check_side_menu_buttons(mouseButton);
+    if (side_menu == "labs") mouse_released_labs();
 }
 
 
@@ -619,6 +603,7 @@ void mouseDragged() {
     if (mouseButton == LEFT) {
         player.disp.check_buttons(mouseButton, true);
     }
+    if (side_menu == "labs") mouse_dragged_labs();
 }
 
 

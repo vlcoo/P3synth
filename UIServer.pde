@@ -80,7 +80,6 @@ abstract class ChannelDisplay {
             else {
                 int octave = int(notecode / 12) + 1;
                 label_note = note_names[notecode % 12] + octave;
-                if (win_labs != null && win_labs.altered_values()) label_note += "?";
             }
         }
         
@@ -789,7 +788,8 @@ class Knob {
         
         if (show_value_hint) {
             win.fill(t.theme[0]);
-            win.text(nf(value, 1, 1), x, y + 40);
+            win.textFont(fonts[1]);
+            win.text(nf(value, 1, 1), x + 38, y + 16);
         }
     }
     
