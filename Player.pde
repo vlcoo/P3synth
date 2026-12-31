@@ -46,6 +46,7 @@ class Player {
     int message_dismissed_time = -1;
     
     // values to be read by the display...
+    String curr_filename = "";
     String history_text_messages = "";              // keeping track of every text (meta) msg gotten
     String last_text_message = DEFAULT_EMPTY_MSGS;
     boolean last_text_message_was_lyrics = false;
@@ -73,6 +74,7 @@ class Player {
         create_display(0, 318);
         
         open_devices();
+        if (syn == null || seq == null) return;
         boolean loop = prefs.getBoolean("remember looping", false);
         disp.b_loop.set_pressed(loop);
         seq.setLoopCount(loop ? -1 : 0);
@@ -171,6 +173,7 @@ class Player {
             
             midi_resolution = mid.getResolution();
             curr_filepath = file.getPath();
+            curr_filename = check_and_shrink_string(file.getName().replaceFirst("[.][^.]+$", ""), 70, true);
             
             if (system_synth) load_soundfont();
             
@@ -219,9 +222,9 @@ class Player {
     void cut_reverb() {
         if (mid == null) return;
         try {
-            for (int i = 0; i < num_tracks; i++) {
+            for (int i = 0; i < 16; i++) {
                 ShortMessage msg = new ShortMessage(176, i, 91, 0);
-                mid.getTracks()[i].add(new MidiEvent(msg, 0));
+                mid.getTracks()[num_tracks].add(new MidiEvent(msg, 0));
                 rec.send(msg, -1);
             }
         }
@@ -259,9 +262,9 @@ class Player {
     
     
     void reload_prev_file() {
-        if (curr_filepath == "") return;
+        if (curr_filepath.isEmpty()) return;
         String response = play_file(curr_filepath);
-        if (response != "") popup = response;
+        if (!response.isEmpty()) popup = response;
     }
     
     
@@ -317,10 +320,10 @@ class Player {
         
         try {
             if (sf != null) syn.unloadAllInstruments(sf);
-            sf_filename = check_and_shrink_string(file.getName().replaceFirst("[.][^.]+$", ""), 16);
-            sf = MidiSystem.getSoundbank(file);
             if (switch_mode && !system_synth) set_seq_synth(true);
+            sf = MidiSystem.getSoundbank(file);
             syn.loadAllInstruments(sf);
+            sf_filename = check_and_shrink_string(file.getName().replaceFirst("[.][^.]+$", ""), 16);
             if (playing_state_before == 1) set_playing_state(1);
             
             sf_metadata_map.clear();
@@ -571,7 +574,7 @@ class Player {
     void clear_metadata_map_keep_sf() {
         metadata_map.clear();
         
-        if (side_menu == "metadata") scroll_target = 0;
+        if (side_menu.equals("metadata")) scroll_target = 0;
     }
     
     
@@ -627,7 +630,7 @@ class Player {
         try {
             Synthesizer out_syn = MidiSystem.getSynthesizer();
             Class<?> syn_class = Class.forName("com.sun.media.sound.AudioSynthesizer");
-            if (syn_class.isInstance(syn)) {
+            if (syn_class.isInstance(out_syn)) {
                 HashMap<String, Object> info = new HashMap<>();
                 info.put("latency", 40000L);
                 info.put("max polyphony", 256);
@@ -778,6 +781,11 @@ class Player {
                         add_rpn_param_val(chan, data2, true);     // data decrement
                         break;
                         
+                        case 120:                             // all sound off
+                        case 123:                             // all notes off
+                        for (ChannelOsc c : channels) c.shut_up();
+                        break;
+                        
                         default:
                         break;
                     }
@@ -788,6 +796,7 @@ class Player {
             
             else if (msg instanceof SysexMessage) {
                 byte[] data = ((SysexMessage) msg).getData();
+                if (data.length == 0) return;
                 
                 if (data.length >= 4 && data[2] == 9) {    // smells of GM msg...
                     gm_kind = data[3] == 1 ? 1 : data[3] == 2 ? 0 : data[3] == 3 ? 2 : gm_kind;
@@ -834,11 +843,11 @@ class Player {
             else if (type == 3) {        // Track name
                 meta_curr_track++;
                 var new_text = bytes_to_text(data).trim();
-                if (new_text.isEmpty()) return;
+                if (new_text.isBlank()) return;
                 var k = num_tracks == 1 ? "Title" : ("Track " + meta_curr_track);
                 var text = metadata_map.getOrDefault(k, "");
                 if (text.contains(new_text)) return;
-                if (!text.isEmpty()) new_text = text + " - " + new_text;
+                if (!text.isBlank()) new_text = text + " - " + new_text;
                 metadata_map.put(k, new_text);
             }
             

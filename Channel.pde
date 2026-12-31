@@ -51,6 +51,7 @@ public class ChannelOsc {
     void create_display(int id, ChannelDisplayTypes type) {
         this.disp = get_new_display(type, id, this);
         this.id = id;
+        this.disp.button_mute.pressed = silenced;
     }
     
     
@@ -226,7 +227,7 @@ public class ChannelOsc {
     
     void set_all_oscs_amp() {
         for (RTSoundObject s : current_notes.values()) {
-            s.amp((osc_type == 1 || osc_type == 2 ? 0.12 : 0.05) * curr_global_amp * amp_multiplier * (soft_pedal ? 0.5 : 1) * player.osc_synth_volume_mult);
+            s.amp((osc_type == 1 || osc_type == 2 ? 0.24 : 0.1) * curr_global_amp * amp_multiplier * (soft_pedal ? 0.5 : 1) * player.osc_synth_volume_mult);
         }
     }
     
@@ -255,7 +256,7 @@ public class ChannelOsc {
     
     
     void set_muted(boolean how) {
-        if (disp.button_mute == null) return;
+        if (disp == null || disp.button_mute == null) return;
         if (how) shut_up();
         disp.button_mute.set_pressed(how);
         silenced = how;

@@ -194,7 +194,7 @@ Sequence transform_sequence(Sequence og_seq, int[] new_key) {
             ShortMessage event = (ShortMessage)msg;
             if (event.getChannel() != 9 && (event.getCommand() == ShortMessage.NOTE_ON || event.getCommand() == ShortMessage.NOTE_OFF)) { 
                 try {
-                    int new_note = event.getData1() + new_key[(event.getData1() - 2 + player.mid_rootnote) % 12];
+                    int new_note = event.getData1() + new_key[Math.floorMod(event.getData1() + 6 - player.mid_rootnote, 12)];
                     event.setMessage(event.getCommand(), event.getChannel(), new_note, event.getData2());
                 }
                 catch (InvalidMidiDataException imde) {
@@ -279,7 +279,7 @@ Sequence beat_swap_sequence(Sequence og_seq, int swap_a, int swap_b) {
 
 
 File save_sequence_to_file(Sequence sequence) {
-    File f = new File(System.getProperty("java.io.tmpdir") + "/autogen.mid");
+    File f = new File(System.getProperty("java.io.tmpdir"), "autogen.mid");
     try {
         int[] fileTypes = MidiSystem.getMidiFileTypes(sequence);
         if (fileTypes.length == 0) {

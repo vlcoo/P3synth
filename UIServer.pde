@@ -6,7 +6,7 @@ enum ChannelDisplayTypes {
     VUWindows, VerticalBars
 }
 
-final float SCROLL_LERP_QUICKNESS = 0.5; 
+final float SCROLL_LERP_QUICKNESS = 0.45; 
 
 
 
@@ -103,9 +103,9 @@ abstract class ChannelDisplay {
     void recalc_quickness() {
         float value = p_decay_rate.equals("Instant") ? 0.5 : p_decay_rate.equals("Slow") ? 6 : 2;
         
-        METER_LERP_DECAYNESS = value;
+        METER_LERP_DECAYNESS = value * 1.1;
         if (value < 1) METER_LERP_QUICKNESS = -1;
-        else METER_LERP_QUICKNESS = 0.5;
+        else METER_LERP_QUICKNESS = 0.45;
     }
 }
 
@@ -441,13 +441,10 @@ class PlayerDisplay {
             label_filename = "Press 'o' to open a file to play...";
         }
         else {
-            if (parent.custom_info_msg.equals("")) {
-                if (player.curr_filepath.equals("") || player.playing_state == -1) label_filename = DEFAULT_STOPPED_MSG;
+            if (parent.custom_info_msg.isEmpty()) {
+                if (player.curr_filepath.isEmpty() || player.playing_state == -1) label_filename = DEFAULT_STOPPED_MSG;
                 else {
-                    label_filename = java.nio.file.Paths.get(parent.curr_filepath)
-                        .getFileName().toString().replaceFirst("[.][^.]+$", "");
-                        // what a mess... but it works
-                    label_filename = check_and_shrink_string(label_filename, 70, true);
+                    label_filename = player.curr_filename;
                 }
             }
             else label_filename = parent.custom_info_msg;
@@ -821,7 +818,7 @@ class Button {
         this.icon_filename = icon;
         this.label = label;
         this.flat = flat;
-        if (icon != "") load_textures();
+        if (!icon.isEmpty()) load_textures();
         set_pressed(false);
     }
     
@@ -829,7 +826,7 @@ class Button {
     Button(String icon, String label) {
         this.icon_filename = icon;
         this.label = label;
-        if (icon != "") load_textures();
+        if (!icon.isEmpty()) load_textures();
         set_pressed(false);
     }
     
@@ -839,7 +836,7 @@ class Button {
         this.y = y;
         this.icon_filename = icon;
         this.label = label;
-        if (icon != "") load_textures();
+        if (!icon.isEmpty()) load_textures();
         set_pressed(false);
     }
     

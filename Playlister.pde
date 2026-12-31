@@ -50,6 +50,7 @@ public class PlaylistModule extends PApplet {
     
     
     public void setup() {
+        this.frameRate(90);
         this.surface.setTitle("Playlist");
         this.surface.setIcon(logo_icon);
         this.surface.setResizable(true);
@@ -63,6 +64,7 @@ public class PlaylistModule extends PApplet {
                 selfFrame.setState(Frame.NORMAL);
             }
         });
+        selfFrame.setMinimumSize(new Dimension(200, 200));
         canvas.addKeyListener(new KeyAdapter() {
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_ALT) e.consume();
@@ -96,10 +98,10 @@ public class PlaylistModule extends PApplet {
         
         float scroll_lerp_diff = scroll_offset_target - scroll_offset;
         if (scroll_lerp_diff > SCROLL_LERP_QUICKNESS/2) {
-            scroll_offset += SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
+            scroll_offset += SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2.3);
         }
         else if (scroll_lerp_diff < -SCROLL_LERP_QUICKNESS/2) {
-            scroll_offset -= SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2);
+            scroll_offset -= SCROLL_LERP_QUICKNESS * abs(scroll_lerp_diff/2.3);
         }
         
         if (items.isEmpty()) {
@@ -109,7 +111,7 @@ public class PlaylistModule extends PApplet {
             textAlign(CENTER, CENTER);
             
             // too many words? idk
-            if (dnd.draggedKind == "") custom_msg = (show_key_hints ? "Press 'a'\nto add files\nor a folder..." : "Drag and drop\na file or folder\nto add...");
+            if (dnd.draggedKind.isEmpty()) custom_msg = (show_key_hints ? "Press 'a'\nto add files\nor a folder..." : "Drag and drop\na file or folder\nto add...");
             else custom_msg = "OK!\n" + dnd.draggedKind;
             text(custom_msg, this.width/2, this.height/2);
         }
@@ -240,7 +242,7 @@ public class PlaylistModule extends PApplet {
     public void refresh_positions_after_resize() {
         buttons_top.set_pos(this.width/2 - 40, 9);
         buttons_bottom.set_pos(this.width/2 - 60, this.height - 40);
-        b_pin.set_pos(no_space_on_left ? 7 : this.width - 29, 7);;
+        b_pin.set_pos(no_space_on_left ? 7 : this.width - 29, 7);
     }
     
     
@@ -538,16 +540,19 @@ public class PlaylistModule extends PApplet {
             
             while (l != null) {
                 if (l.startsWith("#EXTALB:")) {
-                    album_title = l.split(":", 2)[1];
+                    album_title = l.substring(8);
                     l = reader.readLine();
                     continue;
                 }
                 
-                try { Paths.get(l); }
-                catch (InvalidPathException | NullPointerException pex) { continue; }
+                if (l.isBlank() || l.startsWith("#")) {
+                    l = reader.readLine();
+                    continue;
+                }
                 
                 File f = new File(l);
-                if (f.exists() && file_is_extension(f, mid_extensions.getExtensions())) files.add(f);
+                if (!f.isAbsolute()) f = new File(in.getParentFile(), l);
+                if (f.isFile() && file_is_extension(f, mid_extensions.getExtensions())) files.add(f);
                 
                 l = reader.readLine();
             }

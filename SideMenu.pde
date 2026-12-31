@@ -200,7 +200,7 @@ void draw_side_menu() {
         try {
             for (Entry<String, String> pair : player.metadata_map.entrySet()) {
                 String v = pair.getValue();
-                if (v == null || v.isEmpty()) continue;
+                if (v == null || v.isBlank()) continue;
                 textFont(fonts[2]);
                 text(pair.getKey(), 722, 80 + (i*38) - scroll);
                 textFont(fonts[0]);
@@ -214,7 +214,7 @@ void draw_side_menu() {
                 line(738, line_y, 986, line_y);
                 for (Entry<String, String> pair : player.sf_metadata_map.entrySet()) {
                     String v = pair.getValue();
-                    if (v == null || v.isEmpty()) continue;
+                    if (v == null || v.isBlank()) continue;
                     textFont(fonts[2]);
                     text(pair.getKey(), 722, 90 + (i*38) - scroll);
                     textFont(fonts[0]);
@@ -269,7 +269,7 @@ void check_side_menu_buttons(int mButton) {
         if (b_collapse.collided() && expanded) {
             set_side_menu("");
         }
-        if (side_menu == "settings") {
+        if (side_menu.equals("settings")) {
             if (b_browse_p_soundfont.collided()) {
                 if (choose_file(sf_extensions, false)) {
                    save_p("sf path", chooser.getSelectedFile().getPath());
@@ -286,9 +286,9 @@ void check_side_menu_buttons(int mButton) {
             setting_b = buttons_decay.get_collided();
             if (setting_b != null) save_p("meter decay", setting_b.label);
             setting_b = buttons_time1.get_collided();
-            if (setting_b != null) save_p("ticks timer", setting_b.label == "ticks");
+            if (setting_b != null) save_p("ticks timer", setting_b.label.equals("ticks"));
             setting_b = buttons_time2.get_collided();
-            if (setting_b != null) save_p("remaining timer", setting_b.label == "Remain");
+            if (setting_b != null) save_p("remaining timer", setting_b.label.equals("Remain"));
             setting_b = buttons_notes1.get_collided();
             if (setting_b != null) save_p("note name kind", setting_b.label);
             setting_b = buttons_notes2.get_collided();
@@ -297,7 +297,7 @@ void check_side_menu_buttons(int mButton) {
     }
     
     else if (mButton == RIGHT) {
-        if (side_menu == "settings" && b_browse_p_soundfont.collided()) save_p("sf path", "");
+        if (side_menu.equals("settings") && b_browse_p_soundfont.collided()) save_p("sf path", "");
     }
 }
 

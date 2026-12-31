@@ -44,7 +44,7 @@ void redraw_labs() {
 
 void setup_buttons_labs() {
     k_volume = new Knob(760, 96, "Master\nvolume", 0.0, 1.0, 1.0);
-    k_player_speed = new Knob(760, 166, "Playback\nspeed", 0.0, 4.0, 1.0);
+    k_player_speed = new Knob(760, 166, "Playback\nspeed", 0.02, 4.0, 1.0);
     k_pitchbend = new Knob(760, 236, "Pitchbend\noverride", -1.0, 1.0, 0);
     k_rt_adsr = new Knob(760, 306, "RT Env\nstrength", 0.0, 2.0, 1.0);
     k_rt_adsr.value = RTSoundObject.amp_env_start_ticks;
@@ -113,12 +113,12 @@ void mouse_released_labs() {
         if (b_set.collided()) {
             if (player.playing_state == -1) return;
             
-            Object[] possibleValues = key_transforms.keySet().toArray();
+            Object[] possible_values = key_transforms.keySet().toArray();
 
             Object selectedValue = JOptionPane.showInputDialog(frame,
                 "Applies to whole song, not fully accurate.", "Scale transform",
                 JOptionPane.QUESTION_MESSAGE, null,
-                possibleValues, possibleValues[0]
+                possible_values, possible_values[0]
             );
             
             int[] new_key = key_transforms.get(selectedValue);
@@ -156,7 +156,7 @@ void mouse_released_labs() {
 void mouse_dragged_labs() {
     if (curr_knob != null && mouseButton == LEFT) {
         //this.cursor(MOVE);
-        if ((curr_knob == k_rt_adsr || curr_knob == k_rt_adsr) && player.system_synth) return;
+        if ((curr_knob == k_rt_adsr || curr_knob == k_rt_mod) && player.system_synth) return;
         curr_knob.value = constrain(map(mouseY, starting_knob_mouse_Ypos + 40, starting_knob_mouse_Ypos - 40, starting_knob_value - 1.0, starting_knob_value + 1.0), curr_knob.lower_bound, curr_knob.upper_bound);
     }
     //else this.cursor(ARROW);
@@ -172,7 +172,7 @@ void sync_knobs_and_vals() {
     else if (curr_knob == k_pitchbend) {
         try {
             for (int i = 0; i < 16; i++) 
-                player.event_listener.send(new ShortMessage(224, i, 0, floor(map(k_pitchbend.value, -1.0, 1.0, 0, 127))), 0);
+                player.event_listener.send(new ShortMessage(224, i, 0, floor(map(k_pitchbend.value, -1.0, 1.0, 0, 128))), 0);
         }
         catch (InvalidMidiDataException imde) {
             println("imde on labs pbend!!");

@@ -75,7 +75,7 @@ void settings() {
 
 
 void setup() {
-    frameRate(75);
+    frameRate(90);
     t = new ThemeEngine();
     setup_config();
     background(t.theme[2]);
@@ -157,7 +157,7 @@ void draw() {
         if (current_help != null) image(current_help, 0, 0);
     }
     
-    if (popup != "") {
+    if (!popup.isEmpty()) {
         int pX = 202;
         int pY = 166;
         float alpha = 255.0;
@@ -187,7 +187,7 @@ void draw() {
         pop();
     }
     
-    if (dnd.draggedKind != "") player.custom_info_msg = "OK! (" + dnd.draggedKind + ")";
+    if (!dnd.draggedKind.isEmpty()) player.custom_info_msg = "OK! (" + dnd.draggedKind + ")";
     else player.custom_info_msg = "";
     
     if (expanded) draw_side_menu();
@@ -236,7 +236,7 @@ void setup_file_chooser() {
 void setup_alt_resources() {
     samples = new SoundFile[4];
     
-    key_transforms.put("Major", new int[] {-1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
+    key_transforms.put("Major", new int[] {0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
     key_transforms.put("Minor", new int[] {-1, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0});
     key_transforms.put("Natural minor (Aeolian)", new int[] {-1, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0});
     key_transforms.put("Lydian", new int[] {0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1});
@@ -353,7 +353,7 @@ void set_expanded(boolean how) {
 
 
 void set_side_menu(String which) {
-    if ((expanded && which == side_menu) || which.isEmpty()) {
+    if ((expanded && which.equals(side_menu)) || which.isEmpty()) {
         side_menu = "";
         set_expanded(false);
     }
@@ -362,7 +362,7 @@ void set_side_menu(String which) {
         set_expanded(true);
     }
     
-    if (which == "settings") update_settings_buttons();
+    if (which.equals("settings")) update_settings_buttons();
     if (win_plist != null && win_plist.pinned && win_plist.no_space_on_left) win_plist.reposition();
 }
 
@@ -408,9 +408,9 @@ void keyPressed() {
     else if (key == 'l') {
         if (player.seq == null) return;
         
-        int n = player.disp.b_loop.pressed ? 0 : 64;
-        player.seq.setLoopCount(n);
-        player.disp.b_loop.set_pressed(!player.disp.b_loop.pressed);
+        boolean loop = !player.disp.b_loop.pressed;
+        player.disp.b_loop.set_pressed(loop);
+        player.seq.setLoopCount(loop ? -1 : 0);
     }
     
     else if (key == 'm') {
@@ -461,8 +461,6 @@ void keyPressed() {
         if (win_plist != null) win_plist.set_current_item(-1);
     }
     
-    else if (key == '.') throw new IllegalArgumentException();
-    
     if (win_plist != null) {
         if (keyCode == 33) {        // PGUP
             win_plist.previous();
@@ -498,7 +496,7 @@ void keyReleased() {
 
 
 void mousePressed() {
-    if (popup != "") popup_time = 10;
+    if (!popup.isEmpty()) popup_time = 10;
     if (help_step > 0) {
         next_help();
         return;
@@ -520,7 +518,7 @@ void mousePressed() {
     
     if (curr_mid_pressed != null) curr_mid_pressed.set_pressed(true);
     player.disp.handle_no = player.disp.collided_loopset_bar();
-    if (side_menu == "labs") mouse_pressed_labs();
+    if (side_menu.equals("labs")) mouse_pressed_labs();
 }
 
 
@@ -595,7 +593,7 @@ void mouseReleased() {
     player.disp.check_buttons(mouseButton);
     player.check_chan_disp_buttons(mouseButton);   // check for any presses on the channel display
     check_side_menu_buttons(mouseButton);
-    if (side_menu == "labs") mouse_released_labs();
+    if (side_menu.equals("labs")) mouse_released_labs();
 }
 
 
@@ -603,7 +601,7 @@ void mouseDragged() {
     if (mouseButton == LEFT) {
         player.disp.check_buttons(mouseButton, true);
     }
-    if (side_menu == "labs") mouse_dragged_labs();
+    if (side_menu.equals("labs")) mouse_dragged_labs();
 }
 
 
@@ -630,9 +628,9 @@ void next_help() {
     if (help_step >= 4) {
         help_step = 0;
         popup = String.format(Locale.US, "P3synth v%.02f\nvlcoo.net", VERCODE);
-        new Thread(() -> {if (check_if_newer_ver() > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
+        if (check_if_newer_ver() > 0 && JOptionPane.showConfirmDialog(frame, "There is a newer release available. Download it?", "Update", JOptionPane.YES_NO_OPTION) == 0) {
             link("https://github.com/vlcoo/P3synth/releases/latest/download/P3synth.jar");
-        }}).start();
+        }
     }
     else current_help = loadImageCached("graphics/help" + help_step + (help_step == 1 ? p_visualizer : "") +".png"); 
 }
@@ -685,7 +683,7 @@ class PlayerDropper extends DropTarget {
     
     @Override
     public void dragOver(DropTargetDragEvent dtde) {
-        if (draggedKind == "") dtde.rejectDrag();
+        if (draggedKind.isEmpty()) dtde.rejectDrag();
     }
 
     @Override
