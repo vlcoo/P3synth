@@ -842,10 +842,10 @@ class Player {
             
             else if (type == 3) {        // Track name
                 meta_curr_track++;
-                var new_text = bytes_to_text(data).trim();
+                String new_text = bytes_to_text(data).trim();
                 if (new_text.isBlank()) return;
-                var k = num_tracks == 1 ? "Title" : ("Track " + meta_curr_track);
-                var text = metadata_map.getOrDefault(k, "");
+                String k = num_tracks == 1 ? "Title" : ("Track " + meta_curr_track);
+                String text = metadata_map.getOrDefault(k, "");
                 if (text.contains(new_text)) return;
                 if (!text.isBlank()) new_text = text + " - " + new_text;
                 metadata_map.put(k, new_text);

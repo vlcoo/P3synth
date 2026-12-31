@@ -340,7 +340,7 @@ String wrap_line(String s, int n) {
 
 HashMap<String, PImage> graphics_cache = new HashMap<>();
 PImage loadImageCached(String path) {
-    var img = graphics_cache.get(path);
+    PImage img = graphics_cache.get(path);
     if (img == null) {
         img = loadImage(path);
         graphics_cache.put(path, img);

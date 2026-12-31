@@ -1,32 +1,31 @@
 ![P3synth](data/graphics/logo.png)
 
-A synthesizer and MIDI visualization program programmed with Processing 3 and 4.
-Supports playback of MID files with optional SF2/DLS loading.
+A cross-platform MIDI file player and visualisation program created with Processing 4.
+Supports playback of .mid and .kar files, with super simple .sf2 and .dls loading if you want it to sound different.
 
-### Quick start
-Get the executable JAR file from the [releases](https://github.com/vlcoo/P3synth/releases/latest) page. You will need the latest version of Java 8 (if needed, go [here](https://java.com/en/download/)).
+### Quickstart
+Get the executable JAR file from the [releases](https://github.com/vlcoo/P3synth/releases/latest) page. You will need Java 17 or newer! There's also a build for Windows that's got the runtime bundled in case you just want an .exe.
 
-Upon opening, simply drag and drop a MIDI file onto the program to begin!
+Upon opening, simply drag and drop a MIDI or Soundfont file onto it to begin! This program also supports command line args and Open With associations.
 
-![Preview](https://raw.githubusercontent.com/vlcoo/vlcoo.github.io/main/assets/p3synth_pic_expand.png)
+![Preview1](https://raw.githubusercontent.com/vlcoo/vlcoo.github.io/main/assets/p3synth_pic_expand.png)
 
 ### Source code
-The source code under the nightly branch may include features sooner than the releases, but it might be less stable. 
-Keep in mind this is Processing code, not plain old Java. The following libraries are needed in the P4 sketch:
-- Sound
-- HTTP Requests for Processing
-- Drop
+The project is a plain old Processing 4 sketch folder. Clone the repo and open P3synth.pde in your PDE. You'll have to install these libraries:
+- Sound 2.4.0+
 
-The `code` folder has some extra libraries that may not have been in Processing's library repo.
+The `code` folder has some extra dependencies that you don't need to worry about.
 
-### MIDI message support
-The following MIDI features are currently implemented:
-- Basic note playing with velocity and channel expression.
-- Soft, sostenuto and damper pedals.
-- Pitch bending and stereo panning.
-- Program changing. Uses Pulse, Triangle, Sine and Saw oscillators.
-- Lyrics (if applicable) and other metadata.
-- Mute/Solo - use the X button on any channel and left or right click it.
+The `old-java8` branch is the legacy codebase that was written in Processing 3. It's deprecated and hasn't been updated since version 23.35 of P3synth!
 
-### Guide
-An exhaustive explanation of all features is present in the [wiki](https://github.com/vlcoo/P3synth/wiki).
+### Features
+- Fallback oscillator-based synthesizer in case you don't have any soundfonts.
+- See the state of each of the 16 channels: notes, velocity, volume, pitchbend, pan, instrument...
+- Beat-snapped looping.
+- View metadata and real-time lyrics in the song.
+- Add folders and songs to a playlist for autoplay.
+- Automatic loading of Soundfonts that sit next to the MIDI file you're playing.
+- Export MIDI files to WAV (experimental).
+- The UI looks charming and is all human-made :]
+
+![Preview2](https://raw.githubusercontent.com/vlcoo/vlcoo.github.io/main/assets/p3synth_pic_other.png)
